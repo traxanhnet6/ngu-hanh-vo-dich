@@ -1180,7 +1180,15 @@
     { id: 'bamboo_tm60', asset: 'assets/art/standee-bamboo-cluster.png', originalW: 258, originalH: 480, w: 150, h: 279, x: 60, y: 621, baseY: 900, ellipse: { cx: 135.3, cy: 882.1, rx: 22.6, ry: 6.7 } },
     { id: 'bamboo_tm240', asset: 'assets/art/standee-bamboo-cluster.png', originalW: 258, originalH: 480, w: 130, h: 242, x: 240, y: 551, baseY: 793, ellipse: { cx: 305.3, cy: 777.5, rx: 19.6, ry: 5.8 } },
     { id: 'bush_tm1', asset: 'assets/art/standee-bush.png', originalW: 309, originalH: 313, w: 130, h: 132, x: 700, y: 1080, baseY: 1212, ellipse: { cx: 766.7, cy: 1190.9, rx: 49.2, ry: 14.8 } },
-    { id: 'rock_tm1', asset: 'assets/art/standee-rock-cluster.png', originalW: 417, originalH: 313, w: 130, h: 98, x: 1230, y: 130, baseY: 228, ellipse: { cx: 1288.8, cy: 207.6, rx: 53.3, ry: 16.1 } }
+    { id: 'rock_tm1', asset: 'assets/art/standee-rock-cluster.png', originalW: 417, originalH: 313, w: 130, h: 98, x: 1230, y: 130, baseY: 228, ellipse: { cx: 1288.8, cy: 207.6, rx: 53.3, ry: 16.1 } },
+    // Đợt DENDASS (Bui duyệt "Ok" 17:27 ngày 2026-12-03): đèn đá sprite-stacking
+    // (kho danielwh2/sprite-stacking, MIT — manifest sprite-stacking-trial),
+    // khung mặt trước 31x59 phóng 2x nearest = 62x118. Hai đèn kẹp trục chính
+    // nam cửa Đại Điện (cửa x 920-1000, baseRect kết thúc y 415), chân đế
+    // (895,520) + (1025,520); ellipse va chạm khớp chân đế nhìn thấy
+    // (đế đá hàng 50-58 của khung gốc: rộng ~56px, sâu ~18px ở khổ 2x).
+    { id: 'den_da_tm1', asset: 'assets/art/obj-den-da.png', originalW: 62, originalH: 118, w: 62, h: 118, x: 864, y: 402, baseY: 520, ellipse: { cx: 895, cy: 512, rx: 20, ry: 7 } },
+    { id: 'den_da_tm2', asset: 'assets/art/obj-den-da.png', originalW: 62, originalH: 118, w: 62, h: 118, x: 994, y: 402, baseY: 520, ellipse: { cx: 1025, cy: 512, rx: 20, ry: 7 } }
   ];
 
   var NPCS_TONG_MON = [
