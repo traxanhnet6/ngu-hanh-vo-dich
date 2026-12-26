@@ -78,6 +78,33 @@
   var walkDist = 0;
   var lastPX = null;
   var lastPY = null;
+  // Đợt SMOOTHMOVE 2026-12-26 (port từ cây nguồn cùng ngày): hướng nhìn
+  // LIÊN TỤC (radian) + vector điều khiển được làm mượt theo thời gian.
+  // Atlas gốc có 8 hướng × 8 khung đi; renderer nội suy giữa hai hướng kề
+  // và hai khung kề nên nhân vật quay qua mọi góc trung gian, không nhảy
+  // 45° và không giật từng khung. Thích ứng deploy: vận tốc đất/băng đã
+  // mượt sẵn qua MV1 groundVel/slideVel nên smoothMoveVec chỉ giữ vector
+  // điều khiển đã làm mượt (đọc qua getSmoothMotion), không lái di chuyển
+  // thêm một lớp nữa kẻo ì điều khiển; phần lái thật là độ lớn analog của
+  // joystick (nghiêng nhẹ đi chậm) ở khối di chuyển trong update().
+  var smoothHeading = null;
+  var smoothMoveVec = { x: 0, y: 0 };
+  function shortestAngleDelta(from, to) {
+    var d = (to - from) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  }
+  function updateSmoothHeading(vx, vy, dt) {
+    if (!(Math.abs(vx) > 0.0001 || Math.abs(vy) > 0.0001)) return;
+    var target = Math.atan2(vy, vx);
+    if (smoothHeading === null || !isFinite(smoothHeading)) {
+      smoothHeading = target;
+      return;
+    }
+    var k = 1 - Math.exp(-Math.max(0, dt || 0) * 16);
+    smoothHeading += shortestAngleDelta(smoothHeading, target) * k;
+  }
   // Đợt 3 (Note 8): chất lượng đồ họa do người chơi chọn — 'thap' tắt các hiệu ứng
   // tốn GPU nhất (vũng sáng gradient sau quái, quầng sáng điểm hái, mọi shadowBlur)
   // để máy yếu chạy mượt; 'trung'/'cao' giữ nguyên.
@@ -2183,7 +2210,7 @@
   // báo ngoài), neo pivot (điểm chạm đất của khung) trùng đúng điểm chân
   // (player.x, player.y). Trả false khi bộ sinh hình chưa sẵn sàng để nơi
   // gọi lùi về đường vẽ cũ.
-  function drawGenFrame(img, data, dirName, frameIdx) {
+  function drawGenFrame(img, data, dirName, frameIdx, alpha) {
     if (!img || !img.complete || !data) return false;
     if (img.naturalWidth !== 2048 || img.naturalHeight !== 2048) return false;
     var frames = data.dirs[dirName];
@@ -2201,8 +2228,16 @@
       // nên tự nhấc theo thân.
       x: player.x - f.px * k, y: player.y - playerLiftY - f.py * k, w: f.w * k, h: f.h * k
     };
-    ctx.drawImage(img, f.x, f.y, f.w, f.h,
-      genFrameDest.x, genFrameDest.y, genFrameDest.w, genFrameDest.h);
+    if (typeof alpha === 'number' && alpha < 1) {
+      ctx.save();
+      ctx.globalAlpha *= Math.max(0, Math.min(1, alpha));
+      ctx.drawImage(img, f.x, f.y, f.w, f.h,
+        genFrameDest.x, genFrameDest.y, genFrameDest.w, genFrameDest.h);
+      ctx.restore();
+    } else {
+      ctx.drawImage(img, f.x, f.y, f.w, f.h,
+        genFrameDest.x, genFrameDest.y, genFrameDest.w, genFrameDest.h);
+    }
     return f;
   }
 
@@ -2285,6 +2320,56 @@
       ctx.fillText(r.name || '?', r.x, r.y - 122);
       ctx.restore();
     } catch (e) { /* không để lỗi vẽ người khác giết vòng lặp */ }
+  }
+
+  // Vẽ nội suy song tuyến tính theo (góc hướng liên tục × pha khung liên
+  // tục): tối đa 4 sprite kề (2 hướng × 2 khung) được trộn đúng trọng số.
+  // Khung trội vẽ CUỐI ở độ mờ 1; các khung phụ vẽ phía sau với alpha
+  // tỉ lệ trọng số nên mặt/thân không bị bóng đôi, chỉ mép tay chân và
+  // áo choàng còn vệt chuyển động mờ — đọc thành motion blur ngắn.
+  // Trả khung/hướng trội để nón + kiếm bám theo.
+  function drawGenFrameSmooth(img, data, phase) {
+    if (!img || !img.complete || !data || !data.dirs) return null;
+    var baseFrames = data.dirs[HH_GEN_DIRS[(player.dir || 0) % 8]];
+    if (!baseFrames || !baseFrames.length) return null;
+    var heading = (smoothHeading === null || !isFinite(smoothHeading))
+      ? Math.atan2(DIR_VECTORS[(player.dir || 0) % 8].y, DIR_VECTORS[(player.dir || 0) % 8].x)
+      : smoothHeading;
+    var dirFloat = ((Math.PI / 2 - heading) / (Math.PI / 4)) % 8;
+    if (dirFloat < 0) dirFloat += 8;
+    var d0 = Math.floor(dirFloat) % 8;
+    var d1 = (d0 + 1) % 8;
+    var dtDir = dirFloat - Math.floor(dirFloat);
+    var count = baseFrames.length;
+    var phaseMod = ((phase % count) + count) % count;
+    var f0 = Math.floor(phaseMod) % count;
+    var f1 = (f0 + 1) % count;
+    var dtFrame = phaseMod - Math.floor(phaseMod);
+    var cells = [
+      { dir: d0, frame: f0, w: (1 - dtDir) * (1 - dtFrame) },
+      { dir: d0, frame: f1, w: (1 - dtDir) * dtFrame },
+      { dir: d1, frame: f0, w: dtDir * (1 - dtFrame) },
+      { dir: d1, frame: f1, w: dtDir * dtFrame }
+    ].filter(function (c) { return c.w > 0.003; });
+    cells.sort(function (a, b) { return a.w - b.w; });
+    var maxWeight = cells.length ? cells[cells.length - 1].w : 1;
+    var dominant = null;
+    for (var ci = 0; ci < cells.length; ci++) {
+      var cell = cells[ci];
+      var dirName = HH_GEN_DIRS[cell.dir];
+      var isDominant = ci === cells.length - 1;
+      var alpha = isDominant ? 1 : 0.55 * cell.w / maxWeight;
+      var f = drawGenFrame(img, data, dirName, cell.frame, alpha);
+      if (!f) return dominant;
+      if (isDominant) {
+        dominant = {
+          f: f, dirName: dirName, frameIdx: cell.frame,
+          dest: { x: genFrameDest.x, y: genFrameDest.y, w: genFrameDest.w, h: genFrameDest.h }
+        };
+      }
+    }
+    if (dominant) genFrameDest = dominant.dest;
+    return dominant;
   }
 
   // Đợt JOYFIX 2026-11-09: LỚP KIẾM TRANG BỊ CẦM TAY cho nhân vật.
@@ -2516,6 +2601,11 @@
       'assets/art/herb/herb-wild-s2.png',
       'assets/art/herb/herb-wild-s3.png',
       'assets/art/herb/herb-wild-ready.png',
+      // REALHERB 2026-12-26: ảnh cây thảo dược thật cho điểm hái dại
+      // ngoài Tông Môn/Miếu Hoang (Sơn Cốc, Rừng Độc...), vẽ đung đưa
+      // theo lát trong drawHerbPlant; thiếu ảnh thì lùi về vẽ thủ tục.
+      'assets/art/herb-la-thanh-tuy-real-v2.png',
+      'assets/art/herb-linh-chi-rung-real-v2.png',
       'assets/chars/hanhan-idle.png',
       'assets/chars/hanhan-walk.png',
       'assets/chars/hanhan-gen-idle-v1.png',
@@ -4722,8 +4812,8 @@
             stage: 4,
             mapId: 'son-coc',
             kind: 'point',
-            x: 980,
-            y: 380,
+            x: 1364,
+            y: 636,
             title: 'Luyện Trúc Cơ Đan',
             desc: 'Hái Linh Chi Sau Núi tại Sơn Cốc (sau núi Thanh Vân) để luyện đan.'
           };
@@ -4735,8 +4825,8 @@
             stage: 4,
             mapId: 'son-coc',
             kind: 'point',
-            x: 980,
-            y: 380,
+            x: 1364,
+            y: 636,
             title: 'Luyện Trúc Cơ Đan',
             desc: 'Diệt toán phục kích Huyết Bạc Cung ở Sơn Cốc để lấy Yêu Đan cấp 1 (rơi chắc chắn).'
           };
@@ -4748,8 +4838,8 @@
             stage: 4,
             mapId: 'son-coc',
             kind: 'point',
-            x: 700,
-            y: 660,
+            x: 1084,
+            y: 916,
             title: 'Luyện Trúc Cơ Đan',
             desc: 'Hái Thanh Tâm Thảo tại Sơn Cốc (còn thiếu ' + (3 - countItem('thanh-tam-thao')) + ' cây) để luyện đan.'
           };
@@ -7450,19 +7540,21 @@
     var s = fxScale(tier);
     var lang = fxLang(elem);
     var parts = [];
-    var n = Math.round(10 * s);
+    // FX motif 2026-12-26: hạt mang góc xoay/spin để vẽ đúng hình motif hệ
+    var n = Math.round((currentQuality === 'thap' ? 8 : 18) * s);
     for (var i = 0; i < n; i++) {
       var a = (i / n) * Math.PI * 2 + (i % 5) * 0.13;
       var sp = (60 + (i % 4) * 26) * s;
       parts.push({
         x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 14,
-        size: (1.6 + (i % 3) * 0.8) * s, drag: 3.2
+        size: (1.6 + (i % 3) * 0.8) * s, drag: 3.2, rot: a, spin: (i % 2 ? 7 : -7)
       });
     }
     visualEffects.push({
       kind: 'burst', elem: elem, lang: lang, x: x, y: y,
       timer: 0.34, duration: 0.34, particles: parts
     });
+    visualEffects.push({ kind: 'flash', elem: elem, lang: lang, x: x, y: y, timer: 0.22, duration: 0.22, radius: 34 * s });
     visualEffects.push({
       kind: 'ring', elem: elem, lang: lang, x: x, y: y + 16,
       timer: 0.32, duration: 0.32, maxR: 36 * s, ground: true
@@ -7475,19 +7567,21 @@
     var s = fxScale(tier);
     var lang = fxLang(elem);
     var parts = [];
-    var n = Math.round(8 * s);
+    var n = Math.round((currentQuality === 'thap' ? 7 : 16) * s);
     for (var i = 0; i < n; i++) {
       var a = (i / n) * Math.PI * 2 + (i % 4) * 0.21;
       var sp = (46 + (i % 3) * 22) * s;
       parts.push({
         x: x, y: yFeet - 22, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20,
-        size: (1.5 + (i % 3) * 0.7) * s, drag: 3.6
+        size: (1.5 + (i % 3) * 0.7) * s, drag: 3.6, rot: a, spin: (i % 2 ? -8 : 8)
       });
     }
     visualEffects.push({
       kind: 'burst', elem: elem, lang: lang, x: x, y: yFeet - 22,
       timer: 0.3, duration: 0.3, particles: parts
     });
+    visualEffects.push({ kind: 'flash', elem: elem, lang: lang, x: x, y: yFeet - 22, timer: 0.2, duration: 0.2, radius: 30 * s });
+    visualEffects.push({ kind: 'swirl', elem: elem, lang: lang, x: x, y: yFeet - 8, timer: 0.42, duration: 0.42, radius: 28 * s });
     visualEffects.push({
       kind: 'ring', elem: elem, lang: lang, x: x, y: yFeet,
       timer: 0.28, duration: 0.28, maxR: 26 * s, ground: true
@@ -8025,8 +8119,22 @@
 
       if (vx !== 0 || vy !== 0) {
         var len = Math.hypot(vx, vy);
-        vx /= len;
-        vy /= len;
+        // SMOOTHMOVE 2026-12-26: giữ độ lớn analog của joystick (nghiêng
+        // nhẹ đi chậm, phím bấm vẫn đủ tốc độ vì len >= 1); vector điều
+        // khiển được nội suy mũ vào smoothMoveVec. Vận tốc thật vẫn do
+        // MV1 groundVel/slideVel lái (đã mượt sẵn ở deploy) — không chồng
+        // thêm một lớp làm mượt lên di chuyển kẻo ì điều khiển.
+        var mag = Math.min(1, len);
+        vx = vx / len * mag;
+        vy = vy / len * mag;
+        var blend = 1 - Math.exp(-Math.max(0, dt) * 18);
+        if (smoothMoveVec.x === 0 && smoothMoveVec.y === 0) {
+          smoothMoveVec.x = vx;
+          smoothMoveVec.y = vy;
+        } else {
+          smoothMoveVec.x += (vx - smoothMoveVec.x) * blend;
+          smoothMoveVec.y += (vy - smoothMoveVec.y) * blend;
+        }
 
         if (onIceNow) {
           // Trên băng: vận tốc tiến dần tới hướng điều khiển (gia tốc
@@ -8091,6 +8199,8 @@
         if (autoPath.active) cancelAutoPath(true);
         if (travelState.active) cancelTravel();
       } else if (currentPath.length > 0) {
+        smoothMoveVec.x = 0;
+        smoothMoveVec.y = 0;
         // Đường đi tự động (click A*/dẫn đường): giữ nguyên đi chính xác
         // từng điểm mốc, không áp quán tính — slideVel và groundVel về 0.
         slideVel.x = 0;
@@ -8182,12 +8292,21 @@
       }
     }
 
+    if (vx === 0 && vy === 0) {
+      smoothMoveVec.x = 0;
+      smoothMoveVec.y = 0;
+    }
     playerMoving = moved;
     if (moved) walkAnimTime += dt;
     // Đợt 3 (Note 6): cộng quãng đường THẬT đã đi vào bộ tích lũy pha (teleport không tính)
     if (lastPX === null) { lastPX = player.x; lastPY = player.y; }
     if (moved) {
       walkDist += Math.hypot(player.x - lastPX, player.y - lastPY);
+      // SMOOTHMOVE: hướng nhìn liên tục bám theo hướng đi thật
+      updateSmoothHeading(player.x - lastPX, player.y - lastPY, dt);
+    } else {
+      var faceVec = DIR_VECTORS[(player.dir || 0) % 8];
+      updateSmoothHeading(faceVec.x, faceVec.y, dt);
     }
     lastPX = player.x;
     lastPY = player.y;
@@ -8327,7 +8446,7 @@
       exitChip.timer -= dt;
     }
 
-    updateCamera();
+    updateCamera(dt);
 
     if (typeof window !== 'undefined' && window.GameUI) {
       window.GameUI.update(player, mapData, {
@@ -9109,7 +9228,7 @@
           pt.y += pt.vy * dt;
           var dragF = Math.max(0, 1 - (pt.drag || 3) * dt);
           pt.vx *= dragF;
-          pt.vy = pt.vy * dragF + 30 * dt; // hạt hơi rơi xuống
+          pt.vy = pt.vy * dragF + (vfx.elem === 'hoa' ? -55 : 42) * dt; pt.rot = (pt.rot || 0) + (pt.spin || 0) * dt;
         }
       } else if (vfx.kind === 'gather' && vfx.followPlayer && player) {
         vfx.x = player.x;
@@ -9248,22 +9367,32 @@
     screenShakeIntensity = intensity || 5;
   }
 
-  function updateCamera() {
+  // MAPLIVE 2026-12-26: camera bám mượt (lerp theo dt, không phụ thuộc fps);
+  // gọi không dt (nạp game/đổi map) hoặc nhảy xa (teleport) thì chốt ngay.
+  function updateCamera(dt) {
     if (!player || !mapData) return;
 
     var targetCamX = player.x - camera.viewportW / 2;
     var targetCamY = player.y - camera.viewportH / 2;
-
+    var wantX, wantY;
     if (camera.viewportW >= mapData.width) {
-      camera.x = (mapData.width - camera.viewportW) / 2;
+      wantX = (mapData.width - camera.viewportW) / 2;
     } else {
-      camera.x = Math.max(0, Math.min(mapData.width - camera.viewportW, targetCamX));
+      wantX = Math.max(0, Math.min(mapData.width - camera.viewportW, targetCamX));
     }
-
     if (camera.viewportH >= mapData.height) {
-      camera.y = (mapData.height - camera.viewportH) / 2;
+      wantY = (mapData.height - camera.viewportH) / 2;
     } else {
-      camera.y = Math.max(0, Math.min(mapData.height - camera.viewportH, targetCamY));
+      wantY = Math.max(0, Math.min(mapData.height - camera.viewportH, targetCamY));
+    }
+    var dx = wantX - camera.x, dy = wantY - camera.y;
+    if (!dt || Math.hypot(dx, dy) > Math.max(camera.viewportW, camera.viewportH) * 0.75) {
+      camera.x = wantX; camera.y = wantY;
+    } else {
+      var k = 1 - Math.exp(-dt * 6.5);
+      camera.x += dx * k; camera.y += dy * k;
+      if (Math.abs(wantX - camera.x) < 0.05) camera.x = wantX;
+      if (Math.abs(wantY - camera.y) < 0.05) camera.y = wantY;
     }
   }
 
@@ -9648,6 +9777,286 @@
     ctx.restore();
   }
 
+  // MAPLIVE 2026-12-26 (sprite-forge/generate2dmap: living map): lớp sống
+  // động theo từng map — hạt xác định theo thời gian (không trạng thái,
+  // không cấp phát mỗi khung), cuộn quanh khung nhìn, rẻ cho điện thoại.
+  // kind: leaf/petal rơi xoay, spore/firefly bay lượn, snow, ember bay lên,
+  // sand vệt ngang, ash, dust, sparkle nhấp nháy; mist = dải sương trôi.
+  var MAP_AMBIENCE = {
+    'mieu_hoang':     { mist: 'rgba(235,242,230,', kinds: [['leaf', 'rgba(120,170,90,', 26], ['firefly', 'rgba(255,240,170,', 12]] },
+    'rung-doc':       { mist: 'rgba(200,240,220,', kinds: [['spore', 'rgba(140,255,210,', 34], ['leaf', 'rgba(80,160,110,', 16]] },
+    'tong-mon':       { mist: 'rgba(245,240,230,', kinds: [['petal', 'rgba(255,205,220,', 30], ['firefly', 'rgba(255,240,190,', 10]] },
+    'dai-dien':       { mist: null, kinds: [['dust', 'rgba(255,225,160,', 36]] },
+    'son-coc':        { mist: 'rgba(225,245,250,', kinds: [['sparkle', 'rgba(160,230,255,', 26], ['leaf', 'rgba(110,180,120,', 14]] },
+    'dai-truyen-tong':{ mist: 'rgba(240,248,255,', kinds: [['sparkle', 'rgba(140,235,255,', 30], ['dust', 'rgba(220,245,255,', 16]] },
+    'ho-bang':        { mist: 'rgba(240,250,255,', kinds: [['snow', 'rgba(255,255,255,', 55]] },
+    'mo-lua':         { mist: 'rgba(120,80,70,', kinds: [['ember', 'rgba(255,150,60,', 40], ['ash', 'rgba(90,85,85,', 18]] },
+    'hoang-mac':      { mist: 'rgba(245,225,180,', kinds: [['sand', 'rgba(235,205,150,', 40]] },
+    'kiem-trung':     { mist: 'rgba(210,215,225,', kinds: [['ash', 'rgba(170,175,185,', 34], ['sparkle', 'rgba(210,230,255,', 12]] },
+    // Thích ứng deploy: các map cây nguồn chưa có (Tây Lương tuyết, Đỉnh
+    // Tiên Môn, Ruộng Linh Mễ, Phòng Luyện Đan trong nhà, Bí Cảnh Vô Hạn).
+    'tay-luong':      { mist: 'rgba(240,248,255,', kinds: [['snow', 'rgba(255,255,255,', 40]] },
+    'dinh-tien-mon':  { mist: 'rgba(240,248,255,', kinds: [['sparkle', 'rgba(170,230,255,', 26], ['dust', 'rgba(230,245,255,', 14]] },
+    'ruong-linh-me':  { mist: 'rgba(240,250,225,', kinds: [['leaf', 'rgba(150,200,110,', 18], ['firefly', 'rgba(255,245,180,', 10]] },
+    'phong-luyen-dan':{ mist: null, kinds: [['dust', 'rgba(255,215,160,', 30], ['ember', 'rgba(255,160,80,', 12]] },
+    'bi-canh-vo-han': { mist: 'rgba(120,130,160,', kinds: [['dust', 'rgba(190,205,235,', 30], ['sparkle', 'rgba(150,220,255,', 14]] }
+  };
+  function ambRand(i, salt) {
+    var x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  }
+  function drawMapAmbience(nowSec, foreground) {
+    var cfg = MAP_AMBIENCE[currentMapId] || MAP_AMBIENCE[mapData && mapData.id];
+    if (!cfg) return;
+    var density = currentQuality === 'thap' ? 0.4 : (currentQuality === 'trung' ? 0.7 : 1);
+    var vx = camera.x - 80, vy = camera.y - 80;
+    var vw = camera.viewportW + 160, vh = camera.viewportH + 160;
+    ctx.save();
+    if (!foreground && cfg.mist) {
+      for (var mi = 0; mi < 5; mi++) {
+        var mSpeed = 6 + mi * 3;
+        var mx = vx + ((ambRand(mi, 7) * vw + nowSec * mSpeed) % (vw + 420)) - 210;
+        var my = vy + ambRand(mi, 8) * vh + Math.sin(nowSec * 0.12 + mi * 1.7) * 14;
+        ctx.fillStyle = cfg.mist + (0.05 + 0.02 * Math.sin(nowSec * 0.2 + mi * 2.1)).toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.ellipse(mx, my, 190 + mi * 36, 34 + mi * 7, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    if (foreground) {
+      for (var ki = 0; ki < cfg.kinds.length; ki++) {
+        var kind = cfg.kinds[ki][0], color = cfg.kinds[ki][1];
+        var count = Math.max(4, Math.round(cfg.kinds[ki][2] * density));
+        for (var i = 0; i < count; i++) {
+          var seed = ki * 1000 + i;
+          var r1 = ambRand(seed, 1), r2 = ambRand(seed, 2), r3 = ambRand(seed, 3), r4 = ambRand(seed, 4);
+          var px, py, size = 2 + r3 * 3, alpha = 0.35 + r4 * 0.45, rot = 0;
+          if (kind === 'leaf' || kind === 'petal') {
+            var fall = 16 + r3 * 20;
+            px = vx + ((r1 * vw + nowSec * (8 + r4 * 10) + Math.sin(nowSec * 0.9 + seed) * 22) % vw);
+            py = vy + ((r2 * vh + nowSec * fall) % vh);
+            rot = nowSec * (0.6 + r4) + seed; size = 5 + r3 * 5;
+          } else if (kind === 'snow') {
+            px = vx + ((r1 * vw + nowSec * 12 + Math.sin(nowSec * 0.7 + seed * 1.3) * 18) % vw);
+            py = vy + ((r2 * vh + nowSec * (22 + r3 * 26)) % vh);
+            size = 2.2 + r3 * 3.4; alpha = 0.55 + r4 * 0.45;
+          } else if (kind === 'ember') {
+            px = vx + ((r1 * vw + Math.sin(nowSec * 1.6 + seed * 2.1) * 16) % vw);
+            py = vy + vh - ((r2 * vh + nowSec * (26 + r3 * 34)) % vh);
+            size = 2 + r3 * 3; alpha = 0.45 + 0.4 * Math.abs(Math.sin(nowSec * 2.4 + seed));
+          } else if (kind === 'sand') {
+            px = vx + ((r1 * vw + nowSec * (90 + r3 * 90)) % vw);
+            py = vy + r2 * vh + Math.sin(nowSec * 1.1 + seed) * 8;
+            size = 10 + r3 * 22; alpha = 0.10 + r4 * 0.16;
+          } else if (kind === 'ash') {
+            px = vx + ((r1 * vw + nowSec * 7 + Math.sin(nowSec * 0.5 + seed) * 14) % vw);
+            py = vy + ((r2 * vh + nowSec * (9 + r3 * 12)) % vh);
+            size = 1.5 + r3 * 2.4; alpha = 0.3 + r4 * 0.4;
+          } else { // firefly/spore/dust/sparkle: bay lượn tại chỗ, nhấp nháy
+            px = vx + r1 * vw + Math.sin(nowSec * (0.25 + r3 * 0.4) + seed * 1.9) * 34;
+            py = vy + r2 * vh + Math.cos(nowSec * (0.2 + r4 * 0.35) + seed * 2.7) * 24;
+            alpha = 0.15 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(nowSec * (1 + r4 * 1.6) + seed * 3.1), 2);
+            size = kind === 'dust' ? 1.6 + r3 * 2 : 2.6 + r3 * 3.2;
+          }
+          ctx.fillStyle = color + alpha.toFixed(3) + ')';
+          ctx.beginPath();
+          if (kind === 'leaf' || kind === 'petal') {
+            ctx.ellipse(px, py, size, size * 0.55, rot, 0, Math.PI * 2);
+          } else if (kind === 'sand') {
+            ctx.ellipse(px, py, size, 1.1, 0, 0, Math.PI * 2);
+          } else {
+            ctx.arc(px, py, size, 0, Math.PI * 2);
+          }
+          ctx.fill();
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  // REALMAP 2026-12-26: bóng đổ mềm theo hình vật + AO chân vật + cây uốn cong
+  // theo gió (gốc cố định, ngọn cong dần) cho cây/vật/nhà ngồi thật trên đất.
+  var standeeShadowCache = {};
+  var monsterShadowCache = {};
+  function getStandeeShadow(img, key) {
+    if (standeeShadowCache[key]) return standeeShadowCache[key];
+    if (!img || !img.naturalWidth) return null;
+    var sw = Math.max(24, Math.min(128, Math.round(img.naturalWidth / 4)));
+    var sh = Math.max(24, Math.round(sw * img.naturalHeight / img.naturalWidth));
+    var c = document.createElement('canvas'); c.width = sw; c.height = sh;
+    var g = c.getContext('2d');
+    g.drawImage(img, 0, 0, sw, sh);
+    g.globalCompositeOperation = 'source-in';
+    g.fillStyle = 'rgb(8,14,10)';
+    g.fillRect(0, 0, sw, sh);
+    g.globalCompositeOperation = 'destination-out';
+    var grad = g.createLinearGradient(0, 0, 0, sh);
+    grad.addColorStop(0, 'rgba(0,0,0,0.85)');
+    grad.addColorStop(0.55, 'rgba(0,0,0,0.35)');
+    grad.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, sw, sh);
+    standeeShadowCache[key] = c;
+    return c;
+  }
+  function drawStandeeReal(std, sImg) {
+    var natW = sImg.naturalWidth, natH = sImg.naturalHeight;
+    var dw = natW > 0 ? std.h * natW / natH : std.w;
+    var cx = std.x + std.w / 2;
+    var dx = cx - dw / 2;
+    var dy = std.baseY - std.h;
+    var asset = std.asset || '';
+    var isPortal = /portal/.test(asset);
+    if (!isPortal && currentQuality !== 'thap') {
+      var shadow = getStandeeShadow(sImg, asset || std.id);
+      if (shadow) {
+        ctx.save();
+        ctx.globalAlpha = /temple|dai-dien|thap/.test(asset) ? 0.34 : 0.30;
+        ctx.translate(cx, std.baseY + 2);
+        ctx.transform(1, 0, -0.38, 0.30, 0, 0);
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(shadow, -dw / 2, -std.h, dw, std.h);
+        ctx.restore();
+      }
+    }
+    ctx.save();
+    var aoW = Math.max(26, dw * (/pine|bamboo|twisted/.test(asset) ? 0.42 : 0.78));
+    ctx.translate(cx, std.baseY + 3);
+    ctx.scale(1, 0.30);
+    var ao = ctx.createRadialGradient(0, 0, aoW * 0.12, 0, 0, aoW / 2);
+    ao.addColorStop(0, isPortal ? 'rgba(90,40,160,0.40)' : 'rgba(6,12,8,0.42)');
+    ao.addColorStop(0.65, isPortal ? 'rgba(90,40,160,0.16)' : 'rgba(6,12,8,0.18)');
+    ao.addColorStop(1, 'rgba(6,12,8,0)');
+    ctx.fillStyle = ao;
+    ctx.beginPath(); ctx.arc(0, 0, aoW / 2, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    var swayable = /pine|bamboo|broadleaf|giant-tree|twisted|bush/.test(asset);
+    if (swayable && currentQuality !== 'thap' && natH > 0) {
+      var t = performance.now() / 1000;
+      var phase = std.x * 0.013 + std.y * 0.007;
+      var ampMul = /bamboo/.test(asset) ? 1.7 : (/bush/.test(asset) ? 0.45 : 1);
+      var amp = (Math.sin(t * 0.85 + phase) * 0.013 + Math.sin(t * 2.25 + phase * 1.7) * 0.005) * std.h * ampMul;
+      var slices = currentQuality === 'trung' ? 7 : 11;
+      var srcSlice = natH / slices, dstSlice = std.h / slices;
+      for (var i = 0; i < slices; i++) {
+        var f = 1 - (i + 0.5) / slices;
+        var off = amp * f * f;
+        ctx.drawImage(sImg, 0, i * srcSlice, natW, srcSlice + 1,
+          dx + off, dy + i * dstSlice, dw, dstSlice + 1);
+      }
+    } else {
+      ctx.drawImage(sImg, dx, dy, dw, std.h);
+    }
+  }
+  var MAP_GRADE = {
+    'mieu_hoang': 'rgba(70,95,55,0.10)', 'rung-doc': 'rgba(35,95,60,0.13)',
+    'tong-mon': 'rgba(255,225,185,0.08)', 'dai-dien': 'rgba(255,205,140,0.10)',
+    'son-coc': 'rgba(150,215,235,0.09)', 'dai-truyen-tong': 'rgba(150,220,255,0.10)',
+    'ho-bang': 'rgba(185,225,255,0.12)', 'mo-lua': 'rgba(255,120,60,0.11)',
+    'hoang-mac': 'rgba(255,205,130,0.12)', 'kiem-trung': 'rgba(165,180,205,0.11)',
+    'tay-luong': 'rgba(195,225,255,0.10)', 'dinh-tien-mon': 'rgba(170,225,255,0.10)',
+    'ruong-linh-me': 'rgba(220,245,180,0.09)', 'phong-luyen-dan': 'rgba(255,190,120,0.10)',
+    'bi-canh-vo-han': 'rgba(120,140,200,0.12)'
+  };
+  function drawMapGrade() {
+    if (currentQuality === 'thap') return;
+    var tint = MAP_GRADE[currentMapId];
+    ctx.save();
+    if (tint) {
+      ctx.globalCompositeOperation = 'overlay';
+      ctx.fillStyle = tint;
+      ctx.fillRect(camera.x, camera.y, camera.viewportW, camera.viewportH);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    var cxg = camera.x + camera.viewportW / 2, cyg = camera.y + camera.viewportH / 2;
+    var rg = Math.hypot(camera.viewportW, camera.viewportH) / 2;
+    var vg = ctx.createRadialGradient(cxg, cyg, rg * 0.55, cxg, cyg, rg);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(5,10,8,0.20)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(camera.x, camera.y, camera.viewportW, camera.viewportH);
+    ctx.restore();
+  }
+
+
+  // WATERREAL 2026-12-26: thác đổ, hồ gợn sóng, suối chảy có bọt và tia sáng.
+  function drawFlowingWater(nowSec) {
+    if (currentQuality === 'thap') return;
+    ctx.save();
+    if (currentMapId === 'son-coc') {
+      // Thác khu gốc (đã dời +384,+256)
+      ctx.save(); ctx.beginPath(); ctx.rect(548, 350, 118, 292); ctx.clip();
+      for (var wi = 0; wi < 34; wi++) {
+        var wx = 552 + (wi * 37 % 110), speed = 150 + (wi % 5) * 34;
+        var wy = 345 + ((wi * 83 + nowSec * speed) % 305);
+        ctx.strokeStyle = wi % 4 ? 'rgba(225,250,255,0.55)' : 'rgba(140,220,240,0.65)';
+        ctx.lineWidth = wi % 4 ? 1.6 : 3;
+        ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + Math.sin(nowSec * 3 + wi) * 2, wy + 24, wx, wy + 48); ctx.stroke();
+      }
+      ctx.restore();
+      // Hồ dưới thác: sóng lan + vệt sáng trôi
+      ctx.save(); ctx.beginPath(); ctx.ellipse(714, 696, 188, 92, 0, 0, Math.PI * 2); ctx.clip();
+      for (var ri = 0; ri < 18; ri++) {
+        var rp = (nowSec * 0.16 + ri / 18) % 1;
+        ctx.strokeStyle = 'rgba(235,255,255,' + ((1 - rp) * 0.42).toFixed(3) + ')'; ctx.lineWidth = 1.7;
+        ctx.beginPath(); ctx.ellipse(612, 650, 18 + rp * 150, 7 + rp * 58, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      for (var ci = 0; ci < 26; ci++) {
+        var cx2 = 545 + ((ci * 97 + nowSec * (13 + ci % 4 * 5)) % 340);
+        var cy2 = 625 + (ci * 53 % 135) + Math.sin(nowSec * 1.7 + ci) * 3;
+        ctx.strokeStyle = 'rgba(255,255,255,0.38)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(cx2, cy2); ctx.quadraticCurveTo(cx2 + 14, cy2 - 4, cx2 + 30, cy2); ctx.stroke();
+      }
+      ctx.restore();
+      // Bọt chân thác
+      for (var fi = 0; fi < 26; fi++) {
+        var fp = (nowSec * 0.85 + fi / 26) % 1;
+        ctx.fillStyle = 'rgba(255,255,255,' + ((1 - fp) * 0.75).toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(565 + (fi * 41 % 105) + Math.sin(fi * 7 + nowSec * 4) * 5, 642 + fp * 28, 2 + fp * 5, 0, Math.PI * 2); ctx.fill();
+      }
+      // Suối vành tây chảy xuống nam
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(72,166,190,0.72)'; ctx.lineWidth = 34;
+      ctx.beginPath(); ctx.moveTo(205, 820); ctx.bezierCurveTo(120, 930, 250, 1010, 170, 1130); ctx.bezierCurveTo(130, 1190, 210, 1240, 300, 1280); ctx.stroke();
+      ctx.strokeStyle = 'rgba(190,245,255,0.75)'; ctx.lineWidth = 3; ctx.setLineDash([18, 26]); ctx.lineDashOffset = -nowSec * 95;
+      ctx.beginPath(); ctx.moveTo(205, 820); ctx.bezierCurveTo(120, 930, 250, 1010, 170, 1130); ctx.bezierCurveTo(130, 1190, 210, 1240, 300, 1280); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (currentMapId === 'tong-mon') {
+      ctx.save(); ctx.beginPath(); ctx.ellipse(1410, 475, 158, 142, 0, 0, Math.PI * 2); ctx.clip();
+      for (var ti = 0; ti < 16; ti++) {
+        var tp = (nowSec * 0.13 + ti / 16) % 1;
+        ctx.strokeStyle = 'rgba(230,255,255,' + ((1 - tp) * 0.36).toFixed(3) + ')'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.ellipse(1360, 455, 14 + tp * 135, 10 + tp * 105, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function drawSonCocOuter(nowSec) {
+    var g = ctx.createLinearGradient(0, 0, 1920, 1280);
+    g.addColorStop(0, '#8fae72'); g.addColorStop(0.45, '#6f945f'); g.addColorStop(1, '#55784f');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 1920, 1280);
+    for (var i = 0; i < 260; i++) {
+      var x = (i * 173) % 1920, y = (i * 269) % 1280;
+      if (x > 350 && x < 1570 && y > 220 && y < 1060) continue;
+      ctx.fillStyle = i % 3 ? 'rgba(52,92,48,0.20)' : 'rgba(205,220,150,0.16)';
+      ctx.beginPath(); ctx.ellipse(x, y, 28 + i % 45, 10 + i % 18, i * 0.37, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(190,165,112,0.75)'; ctx.lineWidth = 34; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(960, 1280); ctx.bezierCurveTo(920, 1120, 760, 1080, 650, 980); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(384, 640); ctx.bezierCurveTo(250, 620, 210, 520, 230, 360); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1536, 640); ctx.bezierCurveTo(1660, 610, 1690, 500, 1660, 340); ctx.stroke();
+    // Cỏ/hoa/đá nhỏ tất định cho vành ngoài không phẳng
+    for (var gi = 0; gi < 520; gi++) {
+      var gx = (gi * 197 + 41) % 1920, gy = (gi * 311 + 73) % 1280;
+      if (gx > 360 && gx < 1560 && gy > 230 && gy < 1050) continue;
+      if (gi % 17 === 0) { ctx.fillStyle = gi % 34 ? '#f2c6d8' : '#fff0a8'; ctx.beginPath(); ctx.arc(gx, gy, 2.4, 0, Math.PI * 2); ctx.fill(); }
+      else if (gi % 23 === 0) { ctx.fillStyle = 'rgba(120,125,112,0.75)'; ctx.beginPath(); ctx.ellipse(gx, gy, 7, 4, gi, 0, Math.PI * 2); ctx.fill(); }
+      else { ctx.strokeStyle = 'rgba(38,86,42,0.55)'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(gx, gy); ctx.quadraticCurveTo(gx + Math.sin(nowSec * 1.4 + gi) * 3, gy - 7, gx + Math.sin(nowSec + gi) * 5, gy - 13); ctx.stroke(); }
+    }
+  }
+
   function render() {
     if (!ctx || !canvas) return;
 
@@ -9706,9 +10115,20 @@
       } else {
         drawPhongLuyenDanProceduralBg(ctx, mapData.width, mapData.height);
       }
+    } else if (currentMapId === 'son-coc') {
+      // SONCOCEXPAND 2026-12-26: vành ngoài vẽ thủ tục, tranh nền gốc
+      // 1152x768 đặt vào giữa (384,256) của map 1920x1280.
+      drawSonCocOuter(performance.now() / 1000);
+      if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+        ctx.drawImage(bgImg, 384, 256, 1152, 768);
+      }
     } else if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
       ctx.drawImage(bgImg, 0, 0, mapData.width, mapData.height);
     }
+    // WATERREAL 2026-12-26: thác/hồ/suối chảy trên nền, dưới thực thể.
+    drawFlowingWater(performance.now() / 1000);
+    // MAPLIVE: sương/mây trôi trên nền, dưới thực thể
+    drawMapAmbience(performance.now() / 1000, false);
 
     // 2. Gợn sóng nhấp chuột
     if (clickRipple) {
@@ -10132,23 +10552,16 @@
             ctx.restore();
           }
 
-          var iconImg = assets['assets/art/icons-sheet.png'] || assets.icons_sheet;
-          // HERB-CODE: tông môn + miếu KHÔNG dùng icon vật phẩm bay lơ lửng
-          // (đã có sprite trên mặt đất + quầng halo + viên ngọc + vòng tiến độ);
-          // các map khác giữ nguyên nhánh icon bay.
-          if (!isWildPlot && !isGardenPlot && iconImg && iconImg.complete) {
-            var defH = (monstersAPI && monstersAPI.ITEM_DEFS) ? monstersAPI.ITEM_DEFS[node.itemId] : null;
-            var colH = defH ? (defH.iconCol || 0) : 0;
-            var rowH = defH ? (defH.iconRow || 0) : 0;
-            ctx.drawImage(iconImg, colH * 32, rowH * 32, 32, 32, node.x - 12, node.y - 24 + bobH, 24, 24);
+          // REALHERB 2026-12-26: cây thảo dược mọc thật trên đất (lá/nấm/
+          // tinh thể theo món), đung đưa theo gió + tia linh khí, thay
+          // icon bay lơ lửng ở các map ngoài Tông Môn/Miếu Hoang (hai map
+          // đó giữ sprite HERB-CODE/HERB-GRID đã duyệt của deploy).
+          if (!isWildPlot && !isGardenPlot) {
+            drawHerbPlant(node.x, node.y + 10, 1.15, h * 3.7, node.itemId, nowSecH);
           }
-        } else if (!isGardenPlot && !isWildPlot) {
-          ctx.save();
-          ctx.fillStyle = 'rgba(80, 140, 80, 0.35)';
-          ctx.beginPath();
-          ctx.arc(node.x, node.y, 4, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
+        } else if (!isGardenPlot && !isWildPlot && !isChopTree) {
+          // REALHERB: chưa mọc lại -> mầm hai lá nhỏ trên đất
+          drawHerbPlant(node.x, node.y + 8, 0.38, h * 3.7, node.itemId, nowSecH);
         }
       }
       // Đợt LINHME-MAP: Vẽ 32 ô trồng trên map riêng Ruộng Linh Mễ
@@ -10254,17 +10667,13 @@
                   }
                 }
               } else {
-                if (std.trunk) {
-                  ctx.save();
-                  ctx.fillStyle = 'rgba(10, 15, 10, 0.35)';
-                  ctx.beginPath();
-                  ctx.ellipse(std.trunk.x, std.trunk.y + 4, std.trunk.r * 2.0, std.trunk.r * 1.0, 0, 0, Math.PI * 2);
-                  ctx.fill();
-                  ctx.restore();
-                }
-                if (sImg && sImg.complete && sImg.naturalWidth > 0) {
-                  ctx.drawImage(sImg, std.x, std.y, std.w, std.h);
-                }
+                // REALMAP 2026-12-26: bóng đổ silhouette + AO chân vật +
+                // cây uốn cong theo lát, bề rộng suy từ tỉ lệ bitmap thật
+                // (hết ép méo theo hộp dữ liệu). Thay cả bóng ellipse theo
+                // trunk cũ (fallen_log, decor Bí Cảnh) để không bóng đôi.
+                if (std.x + std.w < camera.x - 80 || std.x > camera.x + camera.viewportW + 320 ||
+                    std.baseY < camera.y - 60 || std.y > camera.y + camera.viewportH + 80) return;
+                if (sImg && sImg.complete && sImg.naturalWidth > 0) drawStandeeReal(std, sImg);
               }
             }
           });
@@ -10284,14 +10693,34 @@
             type: 'npc',
             baseY: npc.baseY || npc.feetY,
             draw: function () {
+              var nImg = assets[npc.asset] || (npc.id === 'npc_linhnhi' ? assets.linhnhi : null);
+              // NPCREAL 2026-12-26: bóng silhouette + AO mềm thay ellipse
+              // phẳng. Thích ứng deploy: Linh Nhi vẽ khung rig đổi liên
+              // tục nên giữ bóng ellipse cũ (cache silhouette theo asset
+              // sẽ đóng băng bóng của khung đầu tiên).
+              var isLinhNhiRig = (npc.asset === 'assets/art/npc-linhnhi.png');
+              if (!isLinhNhiRig && nImg && nImg.complete && nImg.naturalWidth > 0 && currentQuality !== 'thap') {
+                var npcShadow = getStandeeShadow(nImg, npc.asset || npc.id);
+                if (npcShadow) {
+                  ctx.save(); ctx.globalAlpha = 0.30;
+                  ctx.translate(npc.feetX, npc.feetY + 2); ctx.transform(1, 0, -0.38, 0.30, 0, 0);
+                  ctx.drawImage(npcShadow, -npc.w / 2, -npc.h, npc.w, npc.h); ctx.restore();
+                }
+              }
               ctx.save();
-              ctx.fillStyle = 'rgba(10, 15, 10, 0.4)';
-              ctx.beginPath();
-              ctx.ellipse(npc.feetX, npc.feetY, (npc.w / 2) * 0.75, 8, 0, 0, Math.PI * 2);
-              ctx.fill();
+              if (isLinhNhiRig) {
+                ctx.fillStyle = 'rgba(10, 15, 10, 0.4)';
+                ctx.beginPath();
+                ctx.ellipse(npc.feetX, npc.feetY, (npc.w / 2) * 0.75, 8, 0, 0, Math.PI * 2);
+                ctx.fill();
+              } else {
+                ctx.translate(npc.feetX, npc.feetY + 2); ctx.scale(1, 0.30);
+                var npcAo = ctx.createRadialGradient(0, 0, 3, 0, 0, npc.w * 0.42);
+                npcAo.addColorStop(0, 'rgba(6,12,8,0.42)'); npcAo.addColorStop(1, 'rgba(6,12,8,0)');
+                ctx.fillStyle = npcAo; ctx.beginPath(); ctx.arc(0, 0, npc.w * 0.42, 0, Math.PI * 2); ctx.fill();
+              }
               ctx.restore();
 
-              var nImg = assets[npc.asset] || (npc.id === 'npc_linhnhi' ? assets.linhnhi : null);
               // Đợt LINHNHI-MOVE (nối 8 hướng): Linh Nhi vẽ bằng khung rig
               // theo hướng đang quay mặt (walk khi đang tuần tra, idle khi
               // đứng, giữ hướng vừa đi tới); khung lỗi/chưa nạp thì lùi về
@@ -10316,7 +10745,30 @@
                   npcDrawW = npc.h * nImg.naturalWidth / nImg.naturalHeight;
                   npcDrawX = (typeof npc.feetX === 'number' ? npc.feetX : npc.x + npc.w / 2) - npcDrawW / 2;
                 }
-                ctx.drawImage(nImg, npcDrawX, npc.y, npcDrawW, npc.h);
+                if (currentQuality === 'thap' || isLinhNhiRig || !(nImg.naturalWidth > 0)) {
+                  ctx.drawImage(nImg, npcDrawX, npc.y, npcDrawW, npc.h);
+                } else {
+                  // NPCREAL: thở + đung đưa tóc/áo theo lát ngang, chân neo
+                  // cố định; người chơi tới gần thì NPC nghiêng nhẹ về phía
+                  // người chơi. (Linh Nhi rig giữ vẽ thẳng như trên.)
+                  var npcT = performance.now() / 1000;
+                  var npcPhase = npc.feetX * 0.017 + npc.feetY * 0.011;
+                  var breathe = Math.sin(npcT * 1.45 + npcPhase);
+                  var npcH2 = npc.h * (1 + breathe * 0.0045);
+                  var npcTop = npc.feetY - npcH2;
+                  var leanToPlayer = Math.max(-1.6, Math.min(1.6, (player.x - npc.feetX) * 0.008));
+                  if (Math.hypot(player.x - npc.feetX, player.y - npc.feetY) > 150) leanToPlayer = 0;
+                  var npcSlices = currentQuality === 'trung' ? 12 : 20;
+                  for (var ns = 0; ns < npcSlices; ns++) {
+                    var nf = 1 - (ns + 0.5) / npcSlices;
+                    var swayNpc = (Math.sin(npcT * 1.15 + npcPhase + nf * 1.4) * 0.75 + Math.sin(npcT * 2.35 + npcPhase * 1.7) * 0.28) * nf * nf;
+                    var chest = Math.exp(-Math.pow((nf - 0.62) / 0.16, 2)) * breathe * 0.010;
+                    var sliceW = npcDrawW * (1 + chest);
+                    ctx.drawImage(nImg, 0, ns * nImg.naturalHeight / npcSlices, nImg.naturalWidth, nImg.naturalHeight / npcSlices + 1,
+                      npc.feetX - sliceW / 2 + swayNpc + leanToPlayer * nf * nf,
+                      npcTop + ns * npcH2 / npcSlices, sliceW, npcH2 / npcSlices + 1);
+                  }
+                }
               }
 
               var qTarget = getQuestTargetInfo();
@@ -10507,8 +10959,20 @@
             genFrameObj = drawCostumeFrame(costumeCode, 'walk', 'walk', genDirName, genWalkFrame);
             genDrawn = !!genFrameObj;
             // Đồng phục: TẮT nón (không có dữ liệu hat cho 25 mã).
+            // SMOOTHMOVE chưa áp cho đồng phục: mỗi hướng/khung có thể nằm
+            // ở atlas khác nhau (frameFor theo mã) — trộn 4 khung kề cần
+            // kiểm riêng, giữ vẽ khung đơn như live.
           } else {
-            genFrameObj = drawGenFrame(assets.hanhan_gen_walk, hanhanGenData.walk, genDirName, genWalkFrame);
+            // SMOOTHMOVE 2026-12-26: nội suy hướng liên tục × pha khung
+            // liên tục (pha suy từ quãng đường như luật đợt 3).
+            var genWalkPhase = walkDist / WALK_CYCLE_DIST * genWalkCount;
+            var genWalkSmooth = drawGenFrameSmooth(
+              assets.hanhan_gen_walk, hanhanGenData.walk, genWalkPhase);
+            if (genWalkSmooth) {
+              genFrameObj = genWalkSmooth.f;
+              genDirName = genWalkSmooth.dirName;
+              genWalkFrame = genWalkSmooth.frameIdx;
+            }
             genDrawn = !!genFrameObj;
             if (genDrawn && isHat) {
               drawGenHat(assets.hanhan_gen_hat, 'walk', genDirName, genWalkFrame, genFrameObj, hanhanGenData.walk);
@@ -10523,7 +10987,15 @@
             genDrawn = !!genFrameObj;
             // Đồng phục: TẮT nón (không có dữ liệu hat cho 25 mã).
           } else {
-            genFrameObj = drawGenFrame(assets.hanhan_gen_idle, hanhanGenData.idle, genDirName, genIdleFrame);
+            // SMOOTHMOVE 2026-12-26: idle cũng nội suy hướng × pha khung.
+            var genIdlePhase = performance.now() / 1000 * genIdleFps;
+            var genIdleSmooth = drawGenFrameSmooth(
+              assets.hanhan_gen_idle, hanhanGenData.idle, genIdlePhase);
+            if (genIdleSmooth) {
+              genFrameObj = genIdleSmooth.f;
+              genDirName = genIdleSmooth.dirName;
+              genIdleFrame = genIdleSmooth.frameIdx;
+            }
             genDrawn = !!genFrameObj;
             if (genDrawn && isHat) {
               drawGenHat(assets.hanhan_gen_hat, 'idle', genDirName, genIdleFrame, genFrameObj, hanhanGenData.idle);
@@ -10618,6 +11090,9 @@
       entities[e].draw();
     }
 
+    // MAPLIVE: hạt sống động tiền cảnh (lá/tuyết/lửa/đom đóm theo map)
+    drawMapAmbience(performance.now() / 1000, true);
+
     // 5b. Vẽ chiến lợi phẩm rớt dưới đất — sau lớp thực thể để luôn đọc được (Đợt 6, mục 3)
     for (var g = 0; g < groundDrops.length; g++) {
       drawGroundDrop(groundDrops[g]);
@@ -10678,6 +11153,9 @@
 
     // Đợt M2: trời tối đêm oán linh — phủ tối trên thực thể, dưới màn đen.
     renderModauDarkness();
+
+    // REALMAP: phủ màu + tối viền theo map, dưới màn đen chuyển cảnh
+    drawMapGrade();
 
     // 10. Màn đen chuyển cảnh (Fade)
     if (mapFade.alpha > 0) {
@@ -12209,30 +12687,46 @@
       ctx.restore();
     }
 
-    // Vòng phát sáng ngũ hành cho quái tinh anh (Brief §4 & Hồ sơ 36/49)
+    // REALMON 2026-12-26: vòng ngũ hành theo hệ của quái; boss thêm vòng
+    // phù văn đứt xoay (thay vòng xanh cố định của Brief §4 & Hồ sơ 36/49)
     if (m.isElite) {
-      ctx.save();
-      ctx.strokeStyle = '#55d882';
-      ctx.lineWidth = 1.8;
-      ctx.shadowColor = '#55d882';
-      ctx.shadowBlur = qualityShadow(10);
-      ctx.beginPath();
+      var elemColor = { moc: '#55d882', hoa: '#ff7a3c', thuy: '#4fc3ff', kim: '#ffd978', tho: '#d8a860' }[spec.element] || '#55d882';
       var ringW = Math.max(75, Math.round(spec.cellW * (spec.drawScale || 1) * 0.38));
       var ringH = Math.max(26, Math.round(spec.cellW * (spec.drawScale || 1) * 0.12));
+      ctx.save();
+      ctx.strokeStyle = elemColor;
+      ctx.globalAlpha = 0.75 + 0.25 * Math.sin(m.animTime * 2.2);
+      ctx.lineWidth = m.isBoss ? 2.6 : 1.8;
+      ctx.shadowColor = elemColor;
+      ctx.shadowBlur = qualityShadow(10);
+      ctx.beginPath();
       ctx.ellipse(m.x, m.y, ringW, ringH, 0, 0, Math.PI * 2);
       ctx.stroke();
+      if (m.isBoss && currentQuality !== 'thap') {
+        ctx.globalAlpha = 0.55;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([14, 10]);
+        ctx.lineDashOffset = -m.animTime * 26;
+        ctx.beginPath();
+        ctx.ellipse(m.x, m.y, ringW * 1.14, ringH * 1.14, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
       ctx.restore();
     }
 
-    // Bóng tiếp xúc dưới chân (Đợt 3: to và đậm hơn để đọc rõ ở cỡ điện thoại)
-    ctx.save();
-    ctx.fillStyle = 'rgba(8, 12, 8, 0.52)';
-    ctx.beginPath();
-    // Đợt 4A: bóng tinh anh/boss tỉ lệ theo bề rộng sprite (boss ô 280 không còn bóng 70px)
+    // REALMON: AO tiếp xúc mềm (gradient) thay ellipse phẳng cứng
+    // (Đợt 4A: bề rộng bóng tinh anh/boss tỉ lệ theo bề rộng sprite)
     var shadowW = m.isElite ? Math.max(70, Math.round(spec.cellW * (spec.drawScale || 1) * 0.36)) : 31;
-    var shadowH = m.isElite ? Math.max(22, Math.round(spec.cellW * (spec.drawScale || 1) * 0.11)) : 11;
-    ctx.ellipse(m.x, m.y, shadowW, shadowH, 0, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.save();
+    ctx.translate(m.x, m.y + 2);
+    ctx.scale(1, 0.32);
+    var aoM = ctx.createRadialGradient(0, 0, shadowW * 0.15, 0, 0, shadowW);
+    aoM.addColorStop(0, 'rgba(6,12,8,0.50)');
+    aoM.addColorStop(0.65, 'rgba(6,12,8,0.22)');
+    aoM.addColorStop(1, 'rgba(6,12,8,0)');
+    ctx.fillStyle = aoM;
+    ctx.beginPath(); ctx.arc(0, 0, shadowW, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
 
     // Sprite quái vật từ sheet đã keyout
@@ -12279,23 +12773,51 @@
         else if (row === 1) bobY = -Math.abs(Math.sin(m.animTime * 6.0)) * 2;
       }
 
-      ctx.save();
-      // Lật X nếu di chuyển sang trái
-      if (m.facingLeft) {
-        ctx.translate(m.x, m.y);
-        ctx.scale(-1, 1);
-        ctx.drawImage(
-          sheet,
-          col * cellW, row * cellH, cellW, cellH,
-          -spec.feetOffsetX, -spec.feetOffsetY - bobY, cellW, cellH
-        );
-      } else {
-        ctx.drawImage(
-          sheet,
-          col * cellW, row * cellH, cellW, cellH,
-          m.x - spec.feetOffsetX, m.y - spec.feetOffsetY - bobY, cellW, cellH
-        );
+      // REALMON: bóng đổ dài theo đúng khung hình quái (cache silhouette
+      // từng khung; khóa gồm cả hàng/cột nên sheet 8 cột của deploy cũng
+      // đúng bóng từng khung)
+      if (currentQuality !== 'thap' && row !== 4) {
+        var shKey = m.speciesId + (inSkillAnim ? '_skill' : '') + '_' + row + '_' + col;
+        var mShadow = monsterShadowCache[shKey];
+        if (!mShadow) {
+          var sc2 = document.createElement('canvas');
+          sc2.width = Math.max(16, Math.round(cellW / 4));
+          sc2.height = Math.max(16, Math.round(cellH / 4));
+          var sg = sc2.getContext('2d');
+          sg.drawImage(sheet, col * cellW, row * cellH, cellW, cellH, 0, 0, sc2.width, sc2.height);
+          sg.globalCompositeOperation = 'source-in';
+          sg.fillStyle = 'rgb(8,14,10)';
+          sg.fillRect(0, 0, sc2.width, sc2.height);
+          sg.globalCompositeOperation = 'destination-out';
+          var sgrad = sg.createLinearGradient(0, 0, 0, sc2.height);
+          sgrad.addColorStop(0, 'rgba(0,0,0,0.85)');
+          sgrad.addColorStop(0.55, 'rgba(0,0,0,0.35)');
+          sgrad.addColorStop(1, 'rgba(0,0,0,0)');
+          sg.fillStyle = sgrad;
+          sg.fillRect(0, 0, sc2.width, sc2.height);
+          monsterShadowCache[shKey] = mShadow = sc2;
+        }
+        ctx.save();
+        ctx.globalAlpha = 0.27;
+        ctx.translate(m.x, m.y + 2);
+        ctx.transform(1, 0, -0.38, 0.30, 0, 0);
+        if (m.facingLeft) ctx.scale(-1, 1);
+        ctx.drawImage(mShadow, -spec.feetOffsetX, -spec.feetOffsetY, cellW, cellH);
+        ctx.restore();
       }
+      // REALMON: thở phồng/xẹp nhẹ neo tại chân (idle) + nhún bước (walk);
+      // lật X khi di chuyển sang trái gộp vào cùng phép biến đổi.
+      var breath = 0;
+      if (!inSkillAnim && row === 0) breath = Math.sin(m.animTime * 2.4 + (m.x % 7)) * 0.013;
+      else if (!inSkillAnim && row === 1) breath = Math.sin(m.animTime * 6.0) * 0.010;
+      ctx.save();
+      ctx.translate(m.x, m.y);
+      ctx.scale((m.facingLeft ? -1 : 1) * (1 - breath * 0.6), 1 + breath);
+      ctx.drawImage(
+        sheet,
+        col * cellW, row * cellH, cellW, cellH,
+        -spec.feetOffsetX, -spec.feetOffsetY - bobY, cellW, cellH
+      );
       ctx.restore();
 
       // Đợt 3: tinh anh có bào tử sáng bay quanh — dấu hiệu "sinh vật" không lẫn với cây nền
@@ -12478,31 +13000,156 @@
    * mầm theo tiến độ hồi (đất trơ / mầm hai lá / cây non) + vòng tiến độ.
    * HERB-CODE: phần luống + cây vẽ bằng sprite từ manifest; fallback vẽ cũ nếu sprite chưa nạp.
    */
-  function drawHerbCluster(cx, cy, scale, glow) {
+  // REALHERB 2026-12-26: thảo dược vẽ như cây thật — thân cong, lá hai lớp
+  // gradient có gân + giọt sương, nấm linh chi có mũ đốm, mỏ linh thạch tinh thể.
+  function drawHerbPlant(cx, cy, scale, seed, itemId, nowSec) {
+    var sway = Math.sin(nowSec * 1.3 + seed) * 2.2 * scale;
     ctx.save();
-    if (glow && currentQuality !== 'thap') {
-      ctx.shadowColor = 'rgba(85, 216, 130, 0.9)';
-      ctx.shadowBlur = qualityShadow(9);
+    // AO chân cây
+    ctx.translate(cx, cy);
+    ctx.scale(1, 0.32);
+    var aoH = ctx.createRadialGradient(0, 0, 4, 0, 0, 30 * scale);
+    aoH.addColorStop(0, 'rgba(6,14,8,0.42)');
+    aoH.addColorStop(1, 'rgba(6,14,8,0)');
+    ctx.fillStyle = aoH;
+    ctx.beginPath(); ctx.arc(0, 0, 30 * scale, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // Thích ứng deploy: chỉ hai món có ảnh thật mới dùng ảnh; linh thạch
+    // vẽ tinh thể thủ tục, các món deploy thêm (thanh-tam-thao,
+    // linh-chi-sau-nui...) vẽ thủ tục theo họ nấm/lá ở dưới.
+    var herbImg = itemId === 'linh-chi-rung' ? assets['assets/art/herb-linh-chi-rung-real-v2.png'] : (itemId === 'la-thanh-tuy' ? assets['assets/art/herb-la-thanh-tuy-real-v2.png'] : null);
+    if (herbImg && herbImg.complete && herbImg.naturalWidth > 0) {
+      var herbH = (itemId === 'linh-chi-rung' ? 56 : 70) * scale;
+      var herbW = herbH * herbImg.naturalWidth / herbImg.naturalHeight;
+      var herbSlices = currentQuality === 'thap' ? 1 : 16;
+      var herbAmp = currentQuality === 'thap' ? 0 : (Math.sin(nowSec * 1.25 + seed) * 1.7 + Math.sin(nowSec * 2.7 + seed * 1.6) * 0.55) * scale;
+      for (var hs = 0; hs < herbSlices; hs++) {
+        var hf = 1 - (hs + 0.5) / herbSlices;
+        ctx.drawImage(herbImg, 0, hs * herbImg.naturalHeight / herbSlices, herbImg.naturalWidth, herbImg.naturalHeight / herbSlices + 1,
+          cx - herbW / 2 + herbAmp * hf * hf, cy - herbH + hs * herbH / herbSlices, herbW, herbH / herbSlices + 1);
+      }
+      if (currentQuality !== 'thap') {
+        ctx.save();
+        for (var hp = 0; hp < 3; hp++) {
+          var hph = (nowSec * 0.2 + hp / 3 + seed * 0.11) % 1;
+          ctx.globalAlpha = (1 - hph) * 0.65; ctx.fillStyle = '#b8ffd0';
+          ctx.beginPath(); ctx.arc(cx + Math.sin(seed + hp * 2.2 + hph * 5) * 15 * scale, cy - 18 * scale - hph * 48 * scale, 1.8, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      return;
     }
-    ctx.strokeStyle = '#2f9e57';
-    ctx.lineWidth = 2.2;
-    ctx.fillStyle = '#55d882';
-    for (var k = -2; k <= 2; k++) {
-      var sx = cx + k * 9 * scale;
-      var tx = cx + k * 12 * scale;
-      var ty = cy - (16 - Math.abs(k) * 2.5) * scale;
-      ctx.beginPath();
-      ctx.moveTo(sx, cy + 8 * scale);
-      ctx.quadraticCurveTo(sx + (tx - sx) * 0.4, cy - 4 * scale, tx, ty);
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.ellipse(tx, ty, 5.2 * scale, 2.8 * scale, (k * 0.5), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.ellipse(tx - 4 * scale, ty + 4 * scale, 4 * scale, 2.2 * scale, -0.6, 0, Math.PI * 2);
-      ctx.fill();
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+    if (itemId === 'linh-thach') {
+      var crystals = [[-14, 0, 10, 30, -0.25], [0, 0, 13, 44, 0.05], [14, 0, 9, 26, 0.3], [6, 0, 7, 18, 0.45]];
+      for (var ci = 0; ci < crystals.length; ci++) {
+        var cr = crystals[ci];
+        ctx.save();
+        ctx.translate(cr[0], cr[1]); ctx.rotate(cr[4]);
+        var cg = ctx.createLinearGradient(-cr[2], 0, cr[2], 0);
+        cg.addColorStop(0, '#2b7ea8'); cg.addColorStop(0.45, '#9fe8ff'); cg.addColorStop(1, '#2b6ea8');
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.moveTo(-cr[2] / 2, 0); ctx.lineTo(0, -cr[3]); ctx.lineTo(cr[2] / 2, 0); ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(220,250,255,0.8)'; ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, -cr[3]); ctx.lineTo(0, 0); ctx.stroke();
+        ctx.restore();
+      }
+    } else if (itemId === 'linh-chi-rung' || itemId === 'linh-chi-sau-nui') {
+      var caps = [[-15, -6, 15], [2, -14, 20], [17, -4, 12]];
+      for (var mi = 0; mi < caps.length; mi++) {
+        var cap = caps[mi];
+        ctx.strokeStyle = '#cbb59a'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(cap[0], 2);
+        ctx.quadraticCurveTo(cap[0] + sway * 0.3, cap[1] + 8, cap[0] + sway * 0.5, cap[1] + 4);
+        ctx.stroke();
+        var mg = ctx.createRadialGradient(cap[0] - cap[2] * 0.3 + sway * 0.5, cap[1] - 4, 2, cap[0] + sway * 0.5, cap[1], cap[2]);
+        mg.addColorStop(0, '#e8906a'); mg.addColorStop(0.55, '#a84a2e'); mg.addColorStop(1, '#6e2c1c');
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.ellipse(cap[0] + sway * 0.5, cap[1] + 2, cap[2], cap[2] * 0.52, 0, Math.PI, 0);
+        ctx.quadraticCurveTo(cap[0] + sway * 0.5, cap[1] + 7, cap[0] - cap[2] + sway * 0.5, cap[1] + 2);
+        ctx.fill();
+        ctx.fillStyle = 'rgba(255,235,210,0.75)';
+        for (var sp2 = 0; sp2 < 4; sp2++) {
+          var sx2 = cap[0] + sway * 0.5 + Math.sin(seed + mi * 7 + sp2 * 2.4) * cap[2] * 0.55;
+          var sy2 = cap[1] - 2 - Math.abs(Math.cos(seed + sp2 * 1.9)) * cap[2] * 0.28;
+          ctx.beginPath(); ctx.ellipse(sx2, sy2, 2.4, 1.4, 0.4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    } else {
+      // Cây lá: 7 thân cong hai lớp lá (lớp sau tối, lớp trước sáng có gân+sương)
+      for (var layer = 0; layer < 2; layer++) {
+        for (var li = -3; li <= 3; li++) {
+          var lean = li * 6.5 + (layer ? 3 : -2);
+          var hgt = (layer ? 30 : 38) - Math.abs(li) * 3.4;
+          var tipX = lean * 1.5 + sway * (0.6 + layer * 0.5);
+          var tipY = -hgt;
+          ctx.strokeStyle = layer ? '#3d9e57' : '#256b3a';
+          ctx.lineWidth = layer ? 2.2 : 2.8; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.moveTo(li * 2.4, 2);
+          ctx.quadraticCurveTo(lean * 0.7 + sway * 0.3, -hgt * 0.55, tipX, tipY);
+          ctx.stroke();
+          for (var lf = 0; lf < 3; lf++) {
+            var fr = 0.45 + lf * 0.27;
+            var lx = li * 2.4 + (tipX - li * 2.4) * fr;
+            var ly = 2 + (tipY - 2) * fr;
+            var side = (lf % 2 === 0 ? 1 : -1) * (li < 0 ? -1 : 1);
+            var leafLen = (layer ? 11 : 13) * (1 - lf * 0.18);
+            ctx.save();
+            ctx.translate(lx, ly);
+            ctx.rotate(side * 0.75 + sway * 0.012);
+            var lg = ctx.createLinearGradient(0, 0, side * leafLen, 0);
+            if (layer) { lg.addColorStop(0, '#2f8f4c'); lg.addColorStop(1, '#7ce898'); }
+            else { lg.addColorStop(0, '#1f6b38'); lg.addColorStop(1, '#4cb56a'); }
+            ctx.fillStyle = lg;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(side * leafLen * 0.55, -leafLen * 0.34, side * leafLen, 0);
+            ctx.quadraticCurveTo(side * leafLen * 0.55, leafLen * 0.30, 0, 0);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(220,255,225,0.55)'; ctx.lineWidth = 0.8;
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(side * leafLen * 0.92, 0); ctx.stroke();
+            if (layer && lf === 2) {
+              ctx.fillStyle = 'rgba(210,245,255,0.9)';
+              ctx.beginPath(); ctx.arc(side * leafLen * 0.6, -2, 1.7, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.restore();
+          }
+        }
+      }
+      // nụ linh khí giữa bụi
+      var budPulse = 0.75 + 0.25 * Math.sin(nowSec * 2.6 + seed);
+      ctx.fillStyle = 'rgba(190,255,205,' + (0.85 * budPulse).toFixed(3) + ')';
+      ctx.beginPath(); ctx.arc(sway, -34, 3.4 * budPulse, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
+    // tia linh khí bay lên
+    if (currentQuality !== 'thap') {
+      ctx.save();
+      for (var pi = 0; pi < 3; pi++) {
+        var ph = (nowSec * 0.22 + pi / 3 + seed * 0.13) % 1;
+        ctx.globalAlpha = (1 - ph) * 0.75;
+        ctx.fillStyle = itemId === 'linh-thach' ? '#9fe8ff' : '#a8ffc0';
+        ctx.beginPath();
+        ctx.arc(cx + Math.sin(seed + pi * 2.1 + ph * 5) * 13 * scale, cy - 12 * scale - ph * 42 * scale, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawHerbCluster(cx, cy, scale, glow) {
+    // GARDENREAL: hai hàng linh dược thật, cây sau nhỏ/cao hơn cây trước.
+    var nowS = performance.now() / 1000;
+    var cols = [-36, 0, 36];
+    for (var r = 0; r < 2; r++) for (var c = 0; c < 3; c++) {
+      drawHerbPlant(cx + (cols[c] + (r ? 7 : -5)) * scale, cy + (r ? 22 : 2) * scale,
+        scale * (r ? 0.58 : 0.46), cx * 0.01 + r * 2.7 + c * 1.9, 'la-thanh-tuy', nowS);
+    }
   }
 
   function drawGardenPlotClassic(node, isReady, nowSec, idx) {
@@ -12518,23 +13165,31 @@
     ctx.beginPath();
     ctx.ellipse(cx, cy + 42, 68, 12, 0, 0, Math.PI * 2);
     ctx.fill();
-    // Gò đất + rãnh
+    // Gò đất + rãnh (REALHERB/GARDENREAL 2026-12-26: đất gradient, rãnh
+    // cong có vệt sáng, viền đá quanh luống — chỉ đường vẽ dự phòng này;
+    // luống sprite HERB-GRID của deploy giữ nguyên)
     ctx.beginPath();
     ctx.roundRect(x0, y0, 124, 88, 9);
-    ctx.fillStyle = '#5b4130';
+    var soilG = ctx.createLinearGradient(x0, y0, x0, y0 + 88); soilG.addColorStop(0, '#6d4c2e'); soilG.addColorStop(0.55, '#4c331d'); soilG.addColorStop(1, '#2e1e10'); ctx.fillStyle = soilG;
     ctx.fill();
     ctx.beginPath();
     ctx.roundRect(x0 + 6, y0 + 6, 112, 76, 7);
-    ctx.fillStyle = '#684b33';
+    ctx.fillStyle = 'rgba(126,88,50,0.55)';
     ctx.fill();
     ctx.strokeStyle = 'rgba(43, 28, 15, 0.6)';
     ctx.lineWidth = 5;
     ctx.lineCap = 'round';
     for (var f = -1; f <= 1; f++) {
-      ctx.beginPath();
-      ctx.moveTo(cx + f * 32, y0 + 14);
-      ctx.lineTo(cx + f * 32, y0 + 74);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + f * 32, y0 + 12); ctx.quadraticCurveTo(cx + f * 32 + 3, cy, cx + f * 32, y0 + 76); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,226,170,0.20)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(cx + f * 32 + 4, y0 + 14); ctx.quadraticCurveTo(cx + f * 32 + 7, cy, cx + f * 32 + 4, y0 + 74); ctx.stroke();
+      ctx.strokeStyle = 'rgba(43,28,15,0.6)'; ctx.lineWidth = 5;
+    }
+    // viền đá quanh luống
+    for (var stn = 0; stn < 18; stn++) {
+      var sx3 = x0 + 5 + stn * 6.7, sy3 = stn % 2 ? y0 + 3 : y0 + 85;
+      ctx.fillStyle = stn % 3 ? '#8d8a7c' : '#a8a28f';
+      ctx.beginPath(); ctx.ellipse(sx3, sy3, 4.6, 3.1, stn * 0.4, 0, Math.PI * 2); ctx.fill();
     }
     // Đốm đất tạo hạt (vị trí tất định theo chỉ số nút, không nhấp nháy giữa các khung)
     ctx.fillStyle = 'rgba(255, 230, 180, 0.10)';
@@ -13499,6 +14154,20 @@
     ctx.restore();
   }
 
+  // FX motif 2026-12-26: hạt vẽ đúng hình motif hệ (lá/lửa/giọt/kim/thổ)
+  function drawFxParticle(pt, lang, alpha) {
+    var motif = lang.motif, sz = Math.max(1.2, pt.size * 2.2);
+    ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(pt.rot || Math.atan2(pt.vy || 0, pt.vx || 1));
+    ctx.globalAlpha = alpha; ctx.fillStyle = lang.core; ctx.strokeStyle = lang.glow;
+    ctx.shadowColor = lang.glow; ctx.shadowBlur = qualityShadow(8);
+    if (motif === 'leaf') { ctx.beginPath(); ctx.ellipse(0,0,sz,sz*.42,0,0,Math.PI*2); ctx.fill(); ctx.beginPath();ctx.moveTo(-sz,0);ctx.lineTo(sz,0);ctx.stroke(); }
+    else if (motif === 'flame') { ctx.beginPath();ctx.moveTo(sz*1.3,0);ctx.quadraticCurveTo(0,-sz, -sz,0);ctx.quadraticCurveTo(0,sz,sz*1.3,0);ctx.fill(); }
+    else if (motif === 'drop') { ctx.beginPath();ctx.moveTo(sz*1.25,0);ctx.quadraticCurveTo(-sz*.4,-sz*.75,-sz*.75,0);ctx.quadraticCurveTo(-sz*.4,sz*.75,sz*1.25,0);ctx.fill(); }
+    else if (motif === 'blade' || motif === 'shard') { ctx.beginPath();ctx.moveTo(sz*1.35,0);ctx.lineTo(-sz,-sz*.45);ctx.lineTo(-sz*.45,0);ctx.lineTo(-sz,sz*.45);ctx.closePath();ctx.fill(); }
+    else { ctx.beginPath();ctx.arc(0,0,sz*.62,0,Math.PI*2);ctx.fill(); }
+    ctx.restore();
+  }
+
   function renderCombatVfx() {
     var nowSec = performance.now() / 1000;
     for (var i = 0; i < visualEffects.length; i++) {
@@ -13555,19 +14224,24 @@
         }
         ctx.stroke();
         ctx.restore();
+      } else if (vfx.kind === 'flash') {
+        // FX motif 2026-12-26: chớp lõi trắng nóng nở ra rồi tắt
+        var fProg = 1 - vfx.timer / vfx.duration, fR = (vfx.radius || 30) * (0.35 + fProg * 0.85);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        var fg = ctx.createRadialGradient(vfx.x, vfx.y, 0, vfx.x, vfx.y, fR);
+        fg.addColorStop(0, 'rgba(255,255,255,' + (0.9 * (1-fProg)).toFixed(3) + ')');
+        fg.addColorStop(0.35, vfx.lang.core); fg.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.globalAlpha = 0.75 * (1 - fProg); ctx.fillStyle = fg;
+        ctx.beginPath(); ctx.arc(vfx.x, vfx.y, fR, 0, Math.PI * 2); ctx.fill(); ctx.restore();
       } else if (vfx.kind === 'burst') {
-        // Bùng hạt: mỗi hạt sáng lõi + hào quang, mờ dần theo tuổi
+        // Bùng hạt motif: vệt đuôi + hình motif hệ, cộng sáng, mờ theo tuổi
         var bAlpha = Math.max(0, vfx.timer / vfx.duration);
-        ctx.save();
-        ctx.shadowColor = vfx.lang.glow;
-        ctx.shadowBlur = qualityShadow(7);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
         for (var bp = 0; bp < (vfx.particles || []).length; bp++) {
           var pt = vfx.particles[bp];
-          ctx.globalAlpha = bAlpha;
-          ctx.fillStyle = vfx.lang.core;
-          ctx.beginPath();
-          ctx.arc(pt.x, pt.y, Math.max(0.4, pt.size * bAlpha), 0, Math.PI * 2);
-          ctx.fill();
+          ctx.globalAlpha = bAlpha * 0.55; ctx.strokeStyle = vfx.lang.glow; ctx.lineWidth = Math.max(1, pt.size * 1.15);
+          ctx.beginPath(); ctx.moveTo(pt.x - (pt.vx || 0) * 0.055, pt.y - (pt.vy || 0) * 0.055); ctx.lineTo(pt.x, pt.y); ctx.stroke();
+          drawFxParticle(pt, vfx.lang, bAlpha);
         }
         ctx.restore();
       } else if (vfx.kind === 'ring' && !vfx.ground) {
@@ -13575,7 +14249,7 @@
       } else if (vfx.kind === 'gather') {
         // Tụ linh khí: hạt xoáy vào điểm phát, nhân sáng lớn dần theo tiến độ vận
         var gProg = 1.0 - (vfx.timer / vfx.duration);
-        ctx.save();
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
         for (var gp = 0; gp < (vfx.particles || []).length; gp++) {
           var gpt = vfx.particles[gp];
           var gAng = gpt.ang + nowSec * gpt.speed;
@@ -13600,7 +14274,7 @@
         // Vòng xoáy/trận xoay: 3 cung xoay thật quanh tâm
         var sProg = 1.0 - (vfx.timer / vfx.duration);
         var sAlpha = Math.min(1, sProg / 0.15) * Math.min(1, vfx.timer / 0.3);
-        ctx.save();
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
         ctx.globalAlpha = Math.max(0, sAlpha);
         ctx.strokeStyle = vfx.lang.glow;
         ctx.shadowColor = vfx.lang.glow;
@@ -13629,12 +14303,13 @@
           ctx.moveTo(dr.x + 3, dr.y - 13);
           ctx.lineTo(dr.x, dr.y);
           ctx.stroke();
+          if (dr.groundY - dr.y < 18) { ctx.globalAlpha = 0.45; ctx.beginPath(); ctx.ellipse(dr.x, dr.groundY, 7, 3, 0, 0, Math.PI * 2); ctx.stroke(); }
         }
         ctx.restore();
       } else if (vfx.kind === 'streak') {
         // Vệt lướt theo quỹ đạo cong bậc hai: đầu sao chổi + đuôi thon mờ dần
         var tProg = 1.0 - (vfx.timer / vfx.duration);
-        ctx.save();
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
         ctx.lineCap = 'round';
         var SEG = 14;
         for (var sg = 1; sg <= SEG; sg++) {
@@ -13732,7 +14407,10 @@
     for (var p = 0; p < projectiles.length; p++) {
       var proj = projectiles[p];
       var pLang = fxLang(proj.element);
-      ctx.save();
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      var pg = ctx.createRadialGradient(proj.x, proj.y, 0, proj.x, proj.y, 24);
+      pg.addColorStop(0, pLang.core); pg.addColorStop(0.35, pLang.glow); pg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.5; ctx.fillStyle = pg; ctx.beginPath(); ctx.arc(proj.x, proj.y, 24, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
       // Vệt đuôi: dải nối các điểm đã ghi, mảnh và mờ dần về đuôi
       if (proj.trail && proj.trail.length > 1) {
         ctx.lineCap = 'round';
@@ -14186,6 +14864,13 @@
     stop: stop,
     triggerPathTo: triggerPathTo,
     getDirFromVelocity: getDirFromVelocity,
+    getSmoothMotion: function () {
+      return {
+        heading: smoothHeading,
+        moveVec: { x: smoothMoveVec.x, y: smoothMoveVec.y },
+        walkDist: walkDist
+      };
+    },
     getCamera: function () { return camera; },
     setQuality: setQuality,
     getQuality: function () { return currentQuality; },

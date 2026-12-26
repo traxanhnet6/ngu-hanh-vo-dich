@@ -1504,15 +1504,23 @@
 
         // container item (vật chứa con)
         var isContainer = !!(tuiKhoAPI && tuiKhoAPI.isContainerItem && tuiKhoAPI.isContainerItem(slotData));
+        // BAGDESIGN 2026-12-26: class trạng thái/loại/phẩm cho ô ngọc +
+        // đá quý góc + viền phẩm trong css/style.css.
+        slotDiv.classList.add((isContainer || (slotData && slotData.itemId)) ? 'filled' : 'empty');
         if (isContainer) {
           var child = tuiKhoAPI.getContainer(player, slotData.containerId);
           slotDiv.classList.add('bag-slot-container');
+          slotDiv.setAttribute('aria-label', child ? child.name : 'Vật chứa');
           var nameSpan = document.createElement('span');
           nameSpan.className = 'bag-slot-container-name';
           nameSpan.textContent = child ? (child.name + ' (' + child.capacity + ')') : 'Vật chứa';
           slotDiv.appendChild(nameSpan);
         } else if (slotData && slotData.itemId) {
           var def = defs[slotData.itemId] || { name: slotData.itemId, iconCol: 0, iconRow: 0 };
+          slotDiv.classList.add('type-' + (def.type || 'material'));
+          if (def.quality) slotDiv.classList.add('quality-' + def.quality);
+          slotDiv.title = def.name + (slotData.count > 1 ? ' ×' + slotData.count : '');
+          slotDiv.setAttribute('aria-label', def.name);
           // P2B: vật phẩm chưa có sprite (Bùa Hộ Mệnh) -> để trống ô, không emoji.
           if (!def.hideIcon) {
             var iconDiv = document.createElement('div');
@@ -1556,6 +1564,8 @@
             var n1d = describeN1SlotSafe(slotData);
             if (n1d && n1d.quality) slotDiv.classList.add('n1-q-' + n1d.quality);
           }
+        } else {
+          slotDiv.setAttribute('aria-label', 'Ô trống');
         }
 
         // tab/search filtering (hide non-matching)

@@ -4,7 +4,7 @@
  *  - rung-doc: Rừng Độc Thanh Tụy (1920x1280)
  *  - tong-mon: Tông Môn — Núi Chính (1920x1280)
  *  - dai-dien: Đại Điện Tông Môn (1200x800)
- *  - son-coc: Sơn Cốc U Tịch (1152x768)
+ *  - son-coc: Sơn Cốc U Tịch (1920x1280, khu gốc 1152x768 ở giữa — SONCOCEXPAND 2026-12-26)
  *  - dai-truyen-tong: Đài Truyền Tống Cổ Trận (960x672)
  *  - tay-luong: Thành Tây Lương (1600x1000, Đợt M2)
  *  - dinh-tien-mon: Đỉnh Tiên Môn (1920x1280, Đợt PENDING — map các phong)
@@ -1032,7 +1032,8 @@
       chipLabel: 'Sơn Cốc',
       target: { x: 460, y: 15 },
       targetMap: 'son-coc',
-      targetSpawn: { x: 576, y: 690 }
+      // SONCOCEXPAND: điểm rơi dời theo khu gốc (+384/+256) = spawn mới
+      targetSpawn: { x: 960, y: 946 }
     },
     {
       // Đợt PENDING (map các phong): cổng bắc lên Đỉnh Tiên Môn. Rect nằm
@@ -2330,7 +2331,9 @@
   };
 
   // ============================================================
-  // MAP 5: SƠN CỐC U TỊCH (1152 x 768)
+  // MAP 5: SƠN CỐC U TỊCH (1920 x 1280 sau SONCOCEXPAND 2026-12-26;
+  // khai báo dưới đây là khu gốc 1152x768, khối mở rộng phía dưới dời
+  // toàn bộ vào giữa +384/+256 và thêm vành rừng/suối/quái xung quanh)
   // ============================================================
 
   var SPAWN_SON_COC = {
@@ -2430,8 +2433,53 @@
     { x: 75, y: 470, r: 30 }
   ];
 
+
+  // SONCOCEXPAND 2026-12-26: khu gốc giữ nguyên hình/va chạm, dời vào giữa
+  // bản đồ 1920x1280 và mở vành rừng/suối/linh dược/quái xung quanh.
+  // Thích ứng deploy: mảng điểm hái có thêm Linh Chi Sau Núi + 4 Thanh Tâm
+  // Thảo (đợt ƯU TIÊN) — vòng dời tọa độ áp cho toàn bộ mảng nên các điểm
+  // đó đi theo khu gốc như cũ.
+  var SC_OX = 384, SC_OY = 256;
+  SPAWN_SON_COC.x += SC_OX; SPAWN_SON_COC.y += SC_OY;
+  ZONES_SON_COC = [
+    { id: 'son_coc', name: 'Sơn Cốc', desc: 'Thung lũng u tịch ẩn sâu sau rừng trúc, linh khí dồi dào.', rect: { x: 0, y: 0, w: 1920, h: 1280 } },
+    { id: 'son_coc_tay', name: 'Tây Cốc Linh Tuyền', desc: 'Suối trong chảy qua rừng trúc và bãi linh dược.', rect: { x: 0, y: 0, w: 520, h: 1280 } },
+    { id: 'son_coc_dong', name: 'Đông Cốc Linh Mạch', desc: 'Vách đá, mỏ linh thạch và cổ thụ trấn giữ linh mạch.', rect: { x: 1400, y: 0, w: 520, h: 1280 } }
+  ];
+  EXITS_SON_COC.forEach(function (e) { e.rect.x += SC_OX; e.rect.y += SC_OY; e.target.x += SC_OX; e.target.y += SC_OY; });
+  NPCS_SON_COC.forEach(function (n) { n.x += SC_OX; n.y += SC_OY; n.feetX += SC_OX; n.feetY += SC_OY; n.baseY += SC_OY; n.standTile.x += SC_OX; n.standTile.y += SC_OY; });
+  HARVEST_NODES_SON_COC.forEach(function (n) { n.x += SC_OX; n.y += SC_OY; });
+  HARVEST_NODES_SON_COC.push(
+    { id: 'harvest_sc_4', itemId: 'linh-chi-rung', name: 'Linh Chi Rừng', x: 235, y: 360, radius: 48, respawnSec: 120, count: 1 },
+    { id: 'harvest_sc_5', itemId: 'la-thanh-tuy', name: 'Lá Thanh Tụy', x: 285, y: 920, radius: 48, respawnSec: 90, count: 1 },
+    { id: 'harvest_sc_6', itemId: 'linh-chi-rung', name: 'Linh Chi Rừng', x: 1690, y: 930, radius: 48, respawnSec: 120, count: 1 },
+    { id: 'harvest_sc_7', itemId: 'la-thanh-tuy', name: 'Lá Thanh Tụy', x: 1640, y: 300, radius: 48, respawnSec: 90, count: 1 },
+    { id: 'harvest_sc_lt2', itemId: 'linh-thach', name: 'Mỏ Linh Thạch', x: 1760, y: 620, radius: 48, respawnSec: 300, countMin: 3, countMax: 5 }
+  );
+  SCENERY_OBSTACLES_SON_COC = SCENERY_OBSTACLES_SON_COC.slice(5);
+  SCENERY_OBSTACLES_SON_COC.forEach(function (o) { if (o.rect) { o.rect.x += SC_OX; o.rect.y += SC_OY; } else { o.x += SC_OX; o.y += SC_OY; } });
+  SCENERY_OBSTACLES_SON_COC.push(
+    { rect: { x: 0, y: 0, w: 1920, h: 34 } }, { rect: { x: 0, y: 1246, w: 1920, h: 34 } },
+    { rect: { x: 0, y: 0, w: 34, h: 1280 } }, { rect: { x: 1886, y: 0, w: 34, h: 1280 } },
+    { x: 150, y: 1010, r: 58 }, { x: 205, y: 1115, r: 52 }, { x: 1755, y: 1040, r: 62 }
+  );
+  var STAND_OBJECTS_SON_COC = [
+    ['sc_bamboo_1','standee-bamboo-cluster',258,480,150,250,70,90],['sc_bamboo_2','standee-bamboo-cluster',258,480,135,225,250,55],
+    ['sc_pine_1','standee-pine',420,560,190,250,90,430],['sc_bush_1','standee-bush',309,313,150,152,90,690],
+    ['sc_rock_1','standee-rock-cluster',417,313,180,135,70,1160],['sc_tree_1','standee-giant-tree',520,650,260,325,1500,55],
+    ['sc_bamboo_3','standee-bamboo-cluster',258,480,145,242,1710,90],['sc_pine_2','standee-pine',420,560,185,247,1660,430],
+    ['sc_bush_2','standee-bush',309,313,155,157,1690,760],['sc_rock_2','standee-rock-cluster',417,313,190,143,1640,1130],
+    ['sc_tree_2','standee-twisted-tree',420,560,210,280,620,45],['sc_tree_3','standee-broadleaf',460,560,230,280,1120,40]
+  ].map(function (a) { return { id: a[0], asset: 'assets/art/' + a[1] + '.png', originalW: a[2], originalH: a[3], w: a[4], h: a[5], x: a[6], y: a[7], baseY: a[7] + a[5], ellipse: { cx: a[6] + a[4] / 2, cy: a[7] + a[5] - 12, rx: Math.max(18, a[4] * 0.16), ry: 7 } }; });
+  var MONSTER_PACKS_SON_COC = [
+    { id: 'pack_sc_thao_1', speciesId: 'thao_tinh', count: 4, anchor: { x: 300, y: 650 }, spread: 60 },
+    { id: 'pack_sc_nhen_1', speciesId: 'nhen_xanh', count: 3, anchor: { x: 1650, y: 520 }, spread: 55 },
+    { id: 'pack_sc_thao_2', speciesId: 'thao_tinh', count: 5, anchor: { x: 1050, y: 1120 }, spread: 65 },
+    { id: 'pack_sc_elite', speciesId: 'co_thu_yeu', count: 1, anchor: { x: 1720, y: 1120 }, spread: 0, isElite: true }
+  ];
+
   function isWalkableSonCoc(x, y) {
-    if (x < 10 || x > 1152 - 10 || y < 10 || y > 768 - 10) {
+    if (x < 10 || x > 1920 - 10 || y < 10 || y > 1280 - 10) {
       var inExit = false;
       for (var e = 0; e < EXITS_SON_COC.length; e++) {
         var er = EXITS_SON_COC[e].rect;
@@ -2465,6 +2513,9 @@
       }
     }
 
+    for (var stc = 0; stc < STAND_OBJECTS_SON_COC.length; stc++) {
+      if (pointInEllipse(x, y, STAND_OBJECTS_SON_COC[stc].ellipse)) return false;
+    }
     for (var n = 0; n < NPCS_SON_COC.length; n++) {
       var npc = NPCS_SON_COC[n];
       var ndx = x - npc.feetX;
@@ -2477,29 +2528,30 @@
     return true;
   }
 
-  var collisionGridSonCoc = buildGrid(1152, 768, isWalkableSonCoc);
+  var collisionGridSonCoc = buildGrid(1920, 1280, isWalkableSonCoc);
   forceWalkable(collisionGridSonCoc, SPAWN_SON_COC.x, SPAWN_SON_COC.y);
   forceWalkable(collisionGridSonCoc, EXITS_SON_COC[0].target.x, EXITS_SON_COC[0].target.y);
   forceWalkable(collisionGridSonCoc, NPCS_SON_COC[0].standTile.x, NPCS_SON_COC[0].standTile.y);
   for (var hsc = 0; hsc < HARVEST_NODES_SON_COC.length; hsc++) {
     forceWalkable(collisionGridSonCoc, HARVEST_NODES_SON_COC[hsc].x, HARVEST_NODES_SON_COC[hsc].y);
   }
+  MONSTER_PACKS_SON_COC.forEach(function (pk) { forceWalkable(collisionGridSonCoc, pk.anchor.x, pk.anchor.y); });
 
   var MAP_SON_COC = {
     id: 'son-coc',
     name: 'Sơn Cốc U Tịch',
-    width: 1152,
-    height: 768,
+    width: 1920,
+    height: 1280,
     gridSize: GRID_SIZE,
-    cols: Math.ceil(1152 / GRID_SIZE),
-    rows: Math.ceil(768 / GRID_SIZE),
+    cols: Math.ceil(1920 / GRID_SIZE),
+    rows: Math.ceil(1280 / GRID_SIZE),
     bgImage: 'assets/art/map-son-coc-bg.png',
     spawn: SPAWN_SON_COC,
-    standees: [],
+    standees: STAND_OBJECTS_SON_COC,
     npcs: NPCS_SON_COC,
     interactables: [],
     harvestNodes: HARVEST_NODES_SON_COC,
-    monsterPacks: [],
+    monsterPacks: MONSTER_PACKS_SON_COC,
     zones: ZONES_SON_COC,
     obstacles: SCENERY_OBSTACLES_SON_COC,
     exits: EXITS_SON_COC,

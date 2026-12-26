@@ -6074,3 +6074,345 @@ body.lefty.uikit-phone #skill-strip .skill-slot:nth-child(8) {
   .seq-slot-icon { width: 46px !important; height: 46px !important; }
   .seq-slot-icon-empty { width: 46px; height: 46px; }
 }
+
+/* ===== REALBTN + BAGDESIGN + GARDENREAL 2026-12-26 (port từ cây cũ) =====
+   Thích ứng deploy: css/ui-kit.css nạp SAU tệp này và dùng selector .uikit
+   (0,2,0) nên các luật dưới neo theo id (#skill-bar/#bag-grid/#linhdien-grid)
+   để thắng khung cũ mà không phải sửa ui-kit.css. Kích thước/vị trí live
+   giữ nguyên: cỡ ô theo biến ui-kit, vòng cung 8 ô điện thoại, cụm
+   Thuần Phục/Hợp Kích/Đánh, lưới túi 8 cột (6 cột màn hẹp), luống
+   plot-bed-visual + cây HERB-REDRAW theo giai đoạn. */
+
+/* --- REALBTN: nút đánh/skill tròn ngọc viền vàng, phát sáng --- */
+#skill-bar { gap: 14px; }
+/* PC: bỏ khung dải chữ nhật của ui-kit, nút tròn nổi trực tiếp;
+   chừa đệm trên cho huy hiệu phím (-5px), đệm dưới cho nhãn pill (-9px). */
+body:not(.uikit-phone) #skill-bar .uikit-skill-strip {
+  border: none;
+  border-image: none;
+  background: transparent;
+  gap: 10px;
+  padding: 9px 6px 12px;
+}
+body:not(.uikit-phone) #skill-bar .uikit-skill-strip .skill-slot {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+#skill-bar .skill-slot {
+  border-radius: 50%;
+  overflow: visible;
+  border: 2px solid #d8b45a;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255,255,230,0.35), rgba(255,255,230,0) 42%),
+    radial-gradient(circle at 50% 55%, #2e7d48 0%, #17402a 62%, #0b2417 100%);
+  box-shadow:
+    0 5px 14px rgba(0,0,0,0.65),
+    0 0 12px rgba(85,216,130,0.35),
+    inset 0 2px 5px rgba(255,255,255,0.35),
+    inset 0 -7px 12px rgba(0,0,0,0.55),
+    inset 0 0 0 3px rgba(20,50,32,0.85);
+  transition: transform 0.08s ease-out, box-shadow 0.18s, filter 0.18s;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Điện thoại: ô vòng cung 40px (luật body.uikit-phone #skill-strip ở trên
+   đặt nền phẳng) — chỉ đổi mặt ngọc/viền vàng/bóng, không đụng
+   position/transform/cỡ của vòng cung. */
+body.uikit-phone #skill-bar #skill-strip .skill-slot {
+  border: 1.5px solid #d8b45a;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255,255,230,0.35), rgba(255,255,230,0) 42%),
+    radial-gradient(circle at 50% 55%, #2e7d48 0%, #17402a 62%, #0b2417 100%);
+  box-shadow:
+    0 3px 10px rgba(0,0,0,0.65),
+    0 0 10px rgba(85,216,130,0.35),
+    inset 0 2px 4px rgba(255,255,255,0.35),
+    inset 0 -5px 9px rgba(0,0,0,0.55),
+    inset 0 0 0 2px rgba(20,50,32,0.85);
+}
+#skill-bar .skill-slot::after {
+  content: '';
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,233,168,0.45);
+  pointer-events: none;
+}
+#skill-bar .skill-slot:hover { border-color: #ffe9a8; }
+/* Hover/active đổi transform chỉ ngoài điện thoại: ô vòng cung điện thoại
+   định vị bằng transform, ghi đè sẽ làm ô nhảy khỏi vòng. */
+body:not(.uikit-phone) #skill-bar .skill-slot:hover {
+  transform: translateY(-2px) scale(1.04);
+  box-shadow:
+    0 8px 18px rgba(0,0,0,0.65),
+    0 0 20px rgba(85,216,130,0.65),
+    inset 0 2px 5px rgba(255,255,255,0.4),
+    inset 0 -7px 12px rgba(0,0,0,0.55),
+    inset 0 0 0 3px rgba(20,50,32,0.85);
+}
+#skill-bar .skill-slot:active { filter: brightness(1.25); }
+body:not(.uikit-phone) #skill-bar .skill-slot:active,
+body.uikit-phone #skill-bar .uikit-action-cluster .skill-slot:active {
+  transform: scale(0.92);
+}
+#skill-bar .action-slot {
+  border-width: 3px;
+  border-color: #e8c268;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255,240,210,0.45), rgba(255,240,210,0) 42%),
+    radial-gradient(circle at 50% 55%, #b8432f 0%, #6e2015 62%, #3d100a 100%);
+  box-shadow:
+    0 6px 16px rgba(0,0,0,0.7),
+    0 0 16px rgba(255,122,60,0.45),
+    inset 0 2px 6px rgba(255,255,255,0.4),
+    inset 0 -8px 14px rgba(0,0,0,0.6),
+    inset 0 0 0 3px rgba(70,24,14,0.9);
+  animation: actionGlow 2.2s ease-in-out infinite;
+}
+@keyframes actionGlow {
+  0%, 100% { box-shadow: 0 6px 16px rgba(0,0,0,0.7), 0 0 12px rgba(255,122,60,0.35), inset 0 2px 6px rgba(255,255,255,0.4), inset 0 -8px 14px rgba(0,0,0,0.6), inset 0 0 0 3px rgba(70,24,14,0.9); }
+  50% { box-shadow: 0 6px 16px rgba(0,0,0,0.7), 0 0 26px rgba(255,150,70,0.75), inset 0 2px 6px rgba(255,255,255,0.45), inset 0 -8px 14px rgba(0,0,0,0.6), inset 0 0 0 3px rgba(70,24,14,0.9); }
+}
+#skill-bar .action-slot.action-mode-talk {
+  background:
+    radial-gradient(circle at 32% 26%, rgba(240,230,255,0.45), rgba(240,230,255,0) 42%),
+    radial-gradient(circle at 50% 55%, #7a5cd6 0%, #42307e 62%, #211545 100%);
+  animation: none;
+}
+#skill-bar .action-slot.action-mode-pickup,
+#skill-bar .action-slot.action-mode-interact {
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255,245,205,0.5), rgba(255,245,205,0) 42%),
+    radial-gradient(circle at 50% 55%, #d4a017 0%, #8a5f0c 62%, #4a3206 100%);
+  animation: none;
+}
+#skill-bar .skill-icon {
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.7)) drop-shadow(0 0 6px rgba(160,255,190,0.35));
+}
+#skill-bar .action-mode-attack .action-icon-attack {
+  filter: drop-shadow(0 2px 3px rgba(0,0,0,0.75)) drop-shadow(0 0 7px rgba(255,190,120,0.55));
+}
+/* Icon 40px như nguồn chỉ ở PC; điện thoại giữ icon vòng cung 30px /
+   nút Đánh 44px của live. */
+body:not(.uikit-phone) #skill-bar .skill-icon,
+body:not(.uikit-phone) #skill-bar .action-mode-attack .action-icon-attack {
+  width: 40px;
+  height: 40px;
+  margin-top: 0;
+}
+#skill-bar .skill-hotkey {
+  top: -5px;
+  left: -5px;
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1.5px solid #d8b45a;
+  background: radial-gradient(circle at 35% 30%, #4a3a18, #1d1608 75%);
+  font-size: 11px;
+  line-height: 1;
+  z-index: 7;
+}
+/* Nhãn pill: điện thoại giữ trong luồng nút (nút Đánh sát góc màn hình,
+   pill treo dưới đáy nút sẽ tràn khỏi màn); PC treo dưới nút như nguồn.
+   Nhãn Thuần Phục/Hợp Kích vẫn ẩn theo ui-kit (luật này không đặt display). */
+#skill-bar .skill-name-tag {
+  white-space: nowrap;
+  font-size: 10px;
+  font-weight: 700;
+  color: #ffeec2;
+  background: rgba(16,24,16,0.88);
+  border: 1px solid rgba(216,180,90,0.65);
+  border-radius: 9px;
+  padding: 1px 7px;
+  text-shadow: 0 1px 2px #000;
+  z-index: 7;
+  pointer-events: none;
+}
+body:not(.uikit-phone) #skill-bar .skill-name-tag {
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin-top: 0;
+}
+#skill-bar .skill-cd-overlay { border-radius: 50%; background: rgba(8,12,10,0.78); }
+#skill-bar .skill-slot.low-mana { filter: grayscale(0.9) brightness(0.75); }
+@media (prefers-reduced-motion: reduce) {
+  #skill-bar .action-slot { animation: none; }
+}
+
+/* --- BAGDESIGN: ô túi ngọc, viền trong, đá quý góc theo loại/phẩm --- */
+#bag-grid {
+  gap: 7px;
+  padding: 11px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 0, rgba(94,140,92,0.25), transparent 55%), linear-gradient(160deg, #101a13, #090f0b);
+  border: 1px solid #6b5c33;
+  box-shadow: inset 0 0 24px rgba(0,0,0,0.65);
+}
+@media (max-width: 520px) {
+  #bag-grid { gap: 5px; padding: 7px; }
+}
+/* Giữ hình học live (width 100%, max 44px, aspect-ratio 1, căn giữa rãnh);
+   chỉ thay mặt ô — thắng cả nền slot-empty/filled/locked của ui-kit. */
+#bag-grid .bag-slot {
+  border-radius: 10px;
+  background: radial-gradient(circle at 50% 32%, rgba(255,255,255,0.10), transparent 48%), linear-gradient(155deg, #26382a, #121d15 68%);
+  border: 1px solid #52634f;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), inset 0 -8px 14px rgba(0,0,0,0.38), 0 2px 5px rgba(0,0,0,0.35);
+  transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+}
+#bag-grid .bag-slot::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid rgba(255,233,168,0.14);
+  border-radius: 7px;
+  pointer-events: none;
+}
+#bag-grid .bag-slot::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 5px;
+  height: 5px;
+  transform: rotate(45deg);
+  background: #72806d;
+  box-shadow: 0 0 5px currentColor;
+  pointer-events: none;
+}
+#bag-grid .bag-slot.empty {
+  background: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.045), transparent 42%), linear-gradient(155deg, #18241b, #0d1510);
+  border-color: #354438;
+}
+#bag-grid .bag-slot.empty::after { opacity: 0.25; }
+#bag-grid .bag-slot:hover {
+  transform: translateY(-2px);
+  border-color: #ffe9a8;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.45), 0 0 10px rgba(255,233,168,0.22);
+}
+/* Đá quý theo loại (class type-* do renderBagGrid gắn); gear là loại lớn
+   của deploy mà nguồn không có nên thêm đá bạc-xanh. */
+#bag-grid .bag-slot.type-material::after { background: #7ce898; color: #7ce898; }
+#bag-grid .bag-slot.type-consumable::after { background: #7fd4ff; color: #7fd4ff; }
+#bag-grid .bag-slot.type-currency::after { background: #ffd94d; color: #ffd94d; }
+#bag-grid .bag-slot.type-gear::after { background: #cfd8dc; color: #cfd8dc; }
+/* Viền theo phẩm chất (class quality-* do renderBagGrid gắn). */
+#bag-grid .bag-slot.quality-good { border-color: #58b368; }
+#bag-grid .bag-slot.quality-rare { border-color: #b78bfa; box-shadow: inset 0 0 14px rgba(183,139,250,0.25); }
+#bag-grid .bag-slot.quality-epic { border-color: #ffb74d; box-shadow: inset 0 0 14px rgba(255,183,77,0.28); }
+#bag-grid .bag-slot.quality-legend { border-color: #ff8a65; box-shadow: inset 0 0 16px rgba(255,138,101,0.35); }
+/* Giữ viền nhuốm phẩm N1 của deploy (đồ rèn) trên nền phẩm thường. */
+#bag-grid .bag-slot.n1-q-trung { box-shadow: inset 0 0 0 2px #4f9d69; }
+#bag-grid .bag-slot.n1-q-thuong { box-shadow: inset 0 0 0 2px #4f83c4; }
+#bag-grid .bag-slot.n1-q-cuc { box-shadow: inset 0 0 0 2px #b07ad6; }
+/* Chọn ô đặt sau phẩm chất để quầng chọn luôn thấy. */
+#bag-grid .bag-slot.selected {
+  transform: translateY(-2px) scale(1.04);
+  border-color: #8dffb0;
+  box-shadow: 0 0 0 2px rgba(85,216,130,0.35), 0 0 16px rgba(85,216,130,0.65);
+}
+/* Icon giữ ô sprite 32px (phóng phần tử lên 36px như nguồn sẽ lộ vệt ô
+   sprite kề bên vì background-position theo bước 32px) — phóng bằng
+   transform cho cùng cảm giác icon lớn. */
+#bag-grid .bag-slot-icon {
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,0.55));
+  transform: scale(1.12);
+}
+#bag-grid .bag-slot-count {
+  right: 3px;
+  bottom: 3px;
+  min-width: 18px;
+  padding: 1px 5px;
+  text-align: center;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #5a4720, #2d210e);
+  border: 1px solid #c9a44d;
+  color: #fff3c4;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+/* --- GARDENREAL: luống đất rãnh, viền đá, thanh tiến độ pill ---
+   Deploy đã có miếng luống plot-bed-visual (ảnh bed-soil) + cây
+   HERB-REDRAW lớn theo giai đoạn nên giữ nguyên cây/luống đó, chỉ thêm
+   nền đất rãnh cho thân thẻ, viền đá cho luống và pill tiến độ. */
+#linhdien-grid .linhdien-plot-card {
+  border-radius: 14px;
+  background: linear-gradient(180deg, #3a2a18, #21170d);
+  border: 2px solid #7a5c2e;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 5px 14px rgba(0,0,0,0.35);
+}
+#linhdien-grid .linhdien-plot-card:hover {
+  border-color: #ffd978;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 5px 14px rgba(0,0,0,0.35), 0 0 10px rgba(212,163,62,0.25);
+}
+/* Giữ màu viền trạng thái live (tưới/cần skill/cỏ/sâu/bệnh/nhiễm). */
+#linhdien-grid .linhdien-plot-card.plot-watered { border-color: #3182ce; box-shadow: inset 0 0 8px rgba(49,130,206,0.2), 0 5px 14px rgba(0,0,0,0.35); }
+#linhdien-grid .linhdien-plot-card.plot-need-skill { border-color: #dd6b20; }
+#linhdien-grid .linhdien-plot-card.plot-has-weed { border-color: #4a5568; }
+#linhdien-grid .linhdien-plot-card.plot-has-pest { border-color: #9b2c2c; }
+#linhdien-grid .linhdien-plot-card.plot-has-disease { border-color: #6b46c1; }
+#linhdien-grid .linhdien-plot-card.plot-infested { box-shadow: inset 0 0 10px rgba(155,44,44,0.35), 0 5px 14px rgba(0,0,0,0.35); }
+#linhdien-grid .plot-card-body {
+  position: relative;
+  width: 100%;
+  border-radius: 10px;
+  background: repeating-linear-gradient(90deg, transparent 0 22px, rgba(35,20,9,0.55) 23px 27px, transparent 28px 48px), radial-gradient(ellipse at 50% 78%, #7a5632, #4a3018 58%, #2d1c0e);
+  border: 1px solid #8a6a3b;
+  box-shadow: inset 0 8px 16px rgba(255,220,160,0.10), inset 0 -12px 18px rgba(0,0,0,0.48);
+  overflow: hidden;
+  padding: 8px 8px 10px;
+}
+#linhdien-grid .plot-card-body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 18% 72%, rgba(255,235,190,0.16) 0 2px, transparent 3px), radial-gradient(circle at 72% 62%, rgba(0,0,0,0.28) 0 3px, transparent 4px), radial-gradient(circle at 86% 82%, rgba(255,235,190,0.13) 0 2px, transparent 3px);
+  pointer-events: none;
+}
+/* Nội dung thẻ nổi trên lớp đất rãnh/lốm đốm. */
+#linhdien-grid .plot-herb-name,
+#linhdien-grid .plot-progress-bar-wrap,
+#linhdien-grid .plot-harvest-hint,
+#linhdien-grid .plot-pest-tags,
+#linhdien-grid .plot-locked-cond {
+  position: relative;
+  z-index: 1;
+}
+#linhdien-grid .plot-bed-visual {
+  border: 2px solid #8a6a3b;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(255,233,168,0.18), inset 0 -10px 16px rgba(0,0,0,0.35), 0 4px 10px rgba(0,0,0,0.35);
+  margin-bottom: 6px;
+}
+#linhdien-grid .plot-bed-visual .plot-herb-img {
+  filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5));
+}
+#linhdien-grid .plot-herb-name { text-shadow: 0 2px 3px #000; }
+#linhdien-grid .plot-remain-time {
+  color: #e6d9b8;
+  text-shadow: 0 1px 2px #000;
+}
+#linhdien-grid .plot-locked-cond {
+  color: #e8dfc0;
+  text-align: center;
+  text-shadow: 0 1px 3px #000;
+  padding: 12px 4px;
+}
+/* Pill tiến độ như nguồn (thay khung rãnh ui-kit cao 12px riêng thanh này). */
+#linhdien-grid .plot-progress-bar {
+  height: 8px;
+  border: 1px solid #4a3a20;
+  border-image: none;
+  border-radius: 999px;
+  background: #12100d;
+}
+#linhdien-grid .plot-progress-fill {
+  border-radius: 999px;
+  box-shadow: 0 0 8px rgba(124,232,152,0.65);
+}
