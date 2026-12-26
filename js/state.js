@@ -1538,6 +1538,54 @@
     return true;
   }
 
+  // Đợt AVATAR-TY (Bui 23:01 26/12/2026): avatar góc trái phải đổi theo
+  // nhân vật đã chọn, và nhân vật nữ thì lời thoại gọi là "tỷ tỷ" thay
+  // "ca ca". Mã hình dáng hợp lệ: F01–F15 (nữ), M01–M10 (nam).
+  function isPortraitCode(code) {
+    return typeof code === 'string' && /^(F(0[1-9]|1[0-5])|M(0[1-9]|10))$/.test(code);
+  }
+
+  // Mã chân dung hiển thị cho người chơi: ưu tiên trang phục đang mặc
+  // (sprite trong game theo trang phục; lúc tạo nhân vật trang phục đã
+  // đồng bộ với thẻ hình dáng), sau đó tới chân dung chọn lúc tạo.
+  // Không có mã nào (save cũ/Hà Nhân gốc) -> null, nơi hiển thị lùi về
+  // mặt Hà Nhân như cũ.
+  function playerPortraitCode(player) {
+    if (!player) return null;
+    if (isPortraitCode(player.outfit)) return player.outfit;
+    if (isPortraitCode(player.portrait)) return player.portrait;
+    return null;
+  }
+
+  // Giới tính nhân vật: trường gender chọn lúc tạo thắng; save cũ thiếu
+  // gender thì suy từ mã chân dung/trang phục.
+  function isFemalePlayer(player) {
+    if (!player) return false;
+    if (player.gender === 'nu') return true;
+    if (player.gender === 'nam') return false;
+    var code = isPortraitCode(player.portrait) ? player.portrait
+      : (isPortraitCode(player.outfit) ? player.outfit : null);
+    return !!(code && code.charAt(0) === 'F');
+  }
+
+  // Đổi cách xưng hô trong thoại/mô tả cho khớp nhân vật nữ: Linh Nhi gọi
+  // "tỷ tỷ" thay "ca ca", người ngoài gọi "tiểu muội/tiểu tỷ" thay
+  // "tiểu huynh đệ/tiểu ca". Nhân vật nam giữ nguyên văn (giọng lồng
+  // tiếng tra theo đúng chữ nên câu đã đổi sẽ im lặng thay vì đọc sai
+  // "ca ca" — chờ đợt thu lại giọng tỷ tỷ).
+  function adaptTextForPlayer(player, text) {
+    if (typeof text !== 'string' || !text || !isFemalePlayer(player)) return text;
+    return text
+      .replace(/Ca ca/g, 'Tỷ tỷ')
+      .replace(/ca ca/g, 'tỷ tỷ')
+      .replace(/Tiểu huynh đệ/g, 'Tiểu muội')
+      .replace(/tiểu huynh đệ/g, 'tiểu muội')
+      .replace(/Tiểu ca/g, 'Tiểu tỷ')
+      .replace(/tiểu ca/g, 'tiểu tỷ')
+      .replace(/huynh muội/g, 'tỷ muội')
+      .replace(/thiếu niên/g, 'thiếu nữ');
+  }
+
   function removeItemFromBag(player, itemId, count) {
     ensureTuiKho(player);
     var tk = __tk();
@@ -1643,6 +1691,11 @@
     COSTUME_CODES: COSTUME_CODES,
     getOutfitCatalog: getOutfitCatalog,
     setPlayerOutfit: setPlayerOutfit,
+    // Đợt AVATAR-TY: avatar theo nhân vật đã chọn + thoại tỷ tỷ cho nữ.
+    isPortraitCode: isPortraitCode,
+    playerPortraitCode: playerPortraitCode,
+    isFemalePlayer: isFemalePlayer,
+    adaptTextForPlayer: adaptTextForPlayer,
     countItemInBag: countItemInBag,
     hasItemInBag: hasItemInBag,
     removeItemFromBag: removeItemFromBag,

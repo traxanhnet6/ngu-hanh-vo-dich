@@ -6416,3 +6416,51 @@ body:not(.uikit-phone) #skill-bar .skill-name-tag {
   border-radius: 999px;
   box-shadow: 0 0 8px rgba(124,232,152,0.65);
 }
+
+/* HANHAN-ROTATE 2026-12-26 */
+.hanhan-rotate-box{display:flex;flex-direction:column;align-items:center;gap:2px;margin:6px 0 10px}
+#hanhan-rotate-canvas{width:168px;height:200px;touch-action:none;cursor:grab;border-radius:14px;
+  background:radial-gradient(ellipse 70% 34% at 50% 88%,rgba(212,175,55,.38),rgba(212,175,55,0) 70%),
+  radial-gradient(circle at 50% 42%,rgba(255,240,200,.20),rgba(20,26,34,.55) 72%);
+  border:1px solid rgba(212,175,55,.55);box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 0 0 3px rgba(0,0,0,.25)}
+#hanhan-rotate-canvas:active{cursor:grabbing}
+.hanhan-rotate-label{font-size:12px;color:#e8d9ae;letter-spacing:.02em}
+
+/* AVATAR-THANH-VUA 2026-12-26 (Bui: "Avatar thanh vừa phải"): avatar góc
+   trái + thanh khí huyết/linh lực cỡ vừa — rõ mặt, không che màn hình.
+   Avatar vẫn đổi theo nhân vật đã chọn (AVATAR-TY trong js/ui.js). */
+#char-frame { min-width: 272px; max-width: min(320px, 72vw); padding: 9px 11px; }
+.char-portrait {
+  width: 56px; height: 62px;
+  border-width: 2px; border-radius: 7px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 0 0 1px rgba(255, 233, 168, 0.25);
+}
+.hud-name { font-size: 16px; }
+.hud-realm { font-size: 12px; }
+.bar-rows { margin-top: 7px; padding-top: 7px; }
+.bar-row { gap: 7px; margin-bottom: 5px; }
+.bar-label { width: 54px; font-size: 11.5px; white-space: nowrap; }
+.bar-track { height: 11px; border-radius: 6px; }
+.bar-val { min-width: 68px; font-size: 11.5px; }
+#quest-panel { top: 142px; }
+@media (max-width: 640px) {
+  #char-frame { min-width: 224px; max-width: 68vw; padding: 7px 8px; }
+  .char-portrait { width: 48px; height: 54px; }
+  .hud-name { font-size: 14.5px; }
+  .bar-track { height: 10px; }
+  .bar-label { width: 48px; font-size: 11px; }
+  .bar-val { min-width: 60px; font-size: 11px; }
+  #quest-panel { top: 132px; }
+}
+@media (max-height: 480px) {
+  #char-frame { min-width: 204px; max-width: 238px; padding: 6px 7px; }
+  .char-portrait { width: 44px; height: 49px; }
+  .hud-name { font-size: 14px; }
+  .hud-realm { font-size: 11px; }
+  .hud-currency-row { font-size: 10px; }
+  .ring-container, .ring-svg { width: 50px; height: 50px; }
+  .bar-track { height: 10px; }
+  .bar-label { width: 52px; font-size: 10.5px; }
+  .bar-val { min-width: 56px; font-size: 10.5px; }
+  #quest-panel { top: 124px; }
+}

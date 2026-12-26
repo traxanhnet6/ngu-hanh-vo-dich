@@ -69,6 +69,11 @@
           Tên nhân vật
           <input id="input-char-name" type="text" value="Hà Nhân" maxlength="16">
         </label>
+        <!-- HANHAN-ROTATE 2026-12-26: Hà Nhân quay 8 hướng ở màn chọn -->
+        <div class="hanhan-rotate-box">
+          <canvas id="hanhan-rotate-canvas" width="168" height="200" aria-label="Hà Nhân quay 8 hướng"></canvas>
+          <div class="hanhan-rotate-label"><span id="hanhan-rotate-dir">Hướng Nam</span> · kéo để quay</div>
+        </div>
         <!-- Đợt P2J: chọn hình dáng tu sĩ theo ảnh mẫu Bui gửi. 4 tab CHỈ
              lọc ngoại hình, không chọn đường tu (chọn đường sau Trúc Cơ).
              Lưới thẻ do js/main.js dựng từ js/portraits.js. -->

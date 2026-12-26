@@ -179,7 +179,8 @@
     'mo-lua': 'fire', 'mo_lua': 'fire',
     'hoang-mac': 'desert', 'hoang_mac': 'desert',
     'kiem-trung': 'sword', 'kiem_trung': 'sword',
-    'dinh-tien-mon': 'sect', 'dinh_tien_mon': 'sect'
+    'dinh-tien-mon': 'sect', 'dinh_tien_mon': 'sect',
+    'vinh-ngu-dinh': 'valley', 'vinh_ngu_dinh': 'valley'
   };
   var DEFAULT_THEME_ID = 'temple';
 

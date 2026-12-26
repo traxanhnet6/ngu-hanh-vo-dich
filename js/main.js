@@ -36,6 +36,60 @@
     // Đợt P2J: dựng bảng chọn hình dáng tu sĩ trong khối tạo nhân vật.
     // Dựng ngay cả khi khối tạo đang ẩn (có save cũ) để hình được nạp sẵn.
     initPortraitPicker();
+    syncOutfitSelectToPortrait();
+    initHanhanRotate();
+
+    // CHARSELECT-FIX 2026-12-26: thẻ hình dáng chọn mã nào thì trang phục
+    // trong game phải theo mã đó — trước đây select trang phục mặc định
+    // 'hanhan-live' riêng nên chọn nhân vật xong vào game quay về Hà Nhân.
+    function syncOutfitSelectToPortrait() {
+      var sel = document.getElementById('input-char-outfit');
+      if (sel && selectedPortraitCode) sel.value = selectedPortraitCode;
+    }
+
+    // HANHAN-ROTATE 2026-12-26: Hà Nhân quay đủ 8 hướng ở màn chọn nhân
+    // vật — tự quay chậm, kéo ngang để quay tay; dùng atlas idle 96x120
+    // x 8 hàng hướng (0 Nam, quay ngược chiều kim đồng hồ như engine).
+    function initHanhanRotate() {
+      var cv = document.getElementById('hanhan-rotate-canvas');
+      if (!cv || !cv.getContext) return;
+      var ctx = cv.getContext('2d');
+      var dirEl = document.getElementById('hanhan-rotate-dir');
+      var DIR_NAMES = ['Nam', 'Đông Nam', 'Đông', 'Đông Bắc', 'Bắc', 'Tây Bắc', 'Tây', 'Tây Nam'];
+      var img = new Image();
+      img.src = 'assets/chars/hanhan-idle.png';
+      var angle = 0;           // góc liên tục, 1 đơn vị = 45 độ
+      var dragging = false, lastX = 0, lastT = performance.now(), idleMs = 0;
+      function draw(now) {
+        var dt = Math.min(100, now - lastT); lastT = now;
+        if (!dragging) { idleMs += dt; if (idleMs > 900) angle += dt / 620; }
+        var dir = ((Math.round(angle) % 8) + 8) % 8;
+        ctx.clearRect(0, 0, cv.width, cv.height);
+        // vòng thái cực mờ dưới chân
+        ctx.save();
+        ctx.translate(cv.width / 2, 176); ctx.scale(1, 0.32);
+        ctx.strokeStyle = 'rgba(232,217,174,0.65)'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(0, 0, 52, 0, Math.PI * 2); ctx.stroke();
+        ctx.strokeStyle = 'rgba(212,175,55,0.35)';
+        ctx.beginPath(); ctx.arc(0, 0, 40, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+        if (img.complete && img.naturalWidth > 0) {
+          var bob = Math.sin(now / 420) * 2.5;
+          ctx.imageSmoothingEnabled = true;
+          ctx.drawImage(img, 0, dir * 120, 96, 120, cv.width / 2 - 62, 34 + bob, 124, 155);
+        }
+        if (dirEl) dirEl.textContent = 'Hướng ' + DIR_NAMES[dir];
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+      function down(x) { dragging = true; lastX = x; idleMs = 0; }
+      function move(x) { if (!dragging) return; angle += (x - lastX) / 34; lastX = x; idleMs = 0; }
+      function up() { dragging = false; idleMs = 0; }
+      cv.addEventListener('pointerdown', function (e) { cv.setPointerCapture && cv.setPointerCapture(e.pointerId); down(e.clientX); });
+      cv.addEventListener('pointermove', function (e) { move(e.clientX); });
+      cv.addEventListener('pointerup', up);
+      cv.addEventListener('pointercancel', up);
+    }
 
     if (window.GameIntro && window.GameIntro.init) {
       window.GameIntro.init();
@@ -207,6 +261,7 @@
               card.addEventListener('click', function () {
                 if (audioAPI) audioAPI.playClick();
                 selectedPortraitCode = entry.code;
+                syncOutfitSelectToPortrait();
                 var cards = groupsEl.querySelectorAll('.portrait-card');
                 for (var k = 0; k < cards.length; k++) {
                   cards[k].classList.toggle('selected', cards[k].getAttribute('data-code') === selectedPortraitCode);

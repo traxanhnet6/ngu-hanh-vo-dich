@@ -175,11 +175,19 @@
     currentIndex = index;
     var scene = INTRO_SCENES[index];
 
+    // Đợt AVATAR-TY: nhân vật nữ thì thoại intro gọi "tỷ tỷ" thay
+    // "ca ca" (cả chữ hiển thị lẫn câu tra giọng — câu đã đổi chưa có
+    // audio tỷ tỷ nên im lặng thay vì đọc sai).
+    var stateAPI = getStateAPI();
+    var sceneText = (stateAPI && stateAPI.adaptTextForPlayer)
+      ? stateAPI.adaptTextForPlayer(activePlayerRef, scene.text)
+      : scene.text;
+
     // Phát móc giọng qua GameVoice nếu có sẵn
     var voice = getVoiceAPI();
     if (voice && voice.playFor) {
       voice.stop();
-      voice.playFor(scene.speaker, scene.text);
+      voice.playFor(scene.speaker, sceneText);
     }
 
     if (typeof document === 'undefined') return;
@@ -213,7 +221,7 @@
     if (titleEl) titleEl.textContent = scene.title;
     if (textEl) {
       // Thay thế tên nhân vật thực tế nếu người chơi đổi tên
-      var textContent = scene.text;
+      var textContent = sceneText;
       if (activePlayerRef && activePlayerRef.name && activePlayerRef.name !== 'Hà Nhân') {
         textContent = textContent.replace(/Hà Nhân/g, activePlayerRef.name);
       }
@@ -222,7 +230,15 @@
 
     if (portraitEl && portraitWrap) {
       if (scene.portrait) {
-        portraitEl.src = scene.portrait;
+        // Đợt AVATAR-TY: cảnh chân dung người chơi (mặt Hà Nhân mặc
+        // định) đổi theo nhân vật đã chọn nếu có mã hình dáng.
+        var portraitSrc = scene.portrait;
+        if (portraitSrc === 'assets/chars/hanhan-face.png' &&
+            stateAPI && stateAPI.playerPortraitCode) {
+          var pCode = stateAPI.playerPortraitCode(activePlayerRef);
+          if (pCode) portraitSrc = 'assets/portraits/' + pCode + '.png';
+        }
+        portraitEl.src = portraitSrc;
         portraitEl.alt = displaySpeaker;
         portraitWrap.style.display = 'flex';
       } else {

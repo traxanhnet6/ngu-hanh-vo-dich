@@ -66,6 +66,12 @@
     { id: 'gather_mine_ml_2', profId: 'mining', name: 'Vỉa Địa Hỏa Thiết', mapId: 'mo-lua', x: 1440, y: 700, reqLevel: 2, respawnSec: 90, expGain: 40, drops: [{ itemId: 'quang-sat-huyen', count: 1, chance: 0.85 }, { itemId: 'tinh-thiet-tho', count: 1, chance: 0.4 }] },
     // Kiếm Trủng
     { id: 'gather_mine_kt_1', profId: 'mining', name: 'Vỉa Tinh Thiết Kiếm Trủng', mapId: 'kiem-trung', x: 440, y: 760, reqLevel: 3, respawnSec: 120, expGain: 55, drops: [{ itemId: 'tinh-thiet-tho', count: 1, chance: 0.8 }, { itemId: 'quang-sat-huyen', count: 2, chance: 0.6 }] },
+    // Vịnh Ngư Đình (Đợt VINHNGUDINH 26/12/2026): bến câu cá + bảo vật cá
+    // Kim Lân Bảo Ngư rơi hiếm ở sàn đình (cấp 2) và đầu cầu đông (cấp 3).
+    { id: 'gather_fish_vnd_1', profId: 'fishing', name: 'Cầu Gỗ Tây Vịnh Ngư Đình', mapId: 'vinh-ngu-dinh', x: 446, y: 945, reqLevel: 1, respawnSec: 60, expGain: 25, drops: [{ itemId: 'ca-linh-ngu', count: 2, chance: 0.9 }, { itemId: 'vay-ca-linh', count: 1, chance: 0.25 }] },
+    { id: 'gather_fish_vnd_2', profId: 'fishing', name: 'Bờ Cát Vịnh Ngư Đình', mapId: 'vinh-ngu-dinh', x: 660, y: 648, reqLevel: 1, respawnSec: 60, expGain: 25, drops: [{ itemId: 'ca-linh-ngu', count: 2, chance: 0.9 }, { itemId: 'ca-han-bang', count: 1, chance: 0.2 }] },
+    { id: 'gather_fish_vnd_3', profId: 'fishing', name: 'Sàn Ngư Đình', mapId: 'vinh-ngu-dinh', x: 960, y: 1052, reqLevel: 2, respawnSec: 90, expGain: 45, drops: [{ itemId: 'ca-linh-ngu', count: 2, chance: 0.85 }, { itemId: 'vay-ca-linh', count: 1, chance: 0.4 }, { itemId: 'kim-lan-bao-ngu', count: 1, chance: 0.06 }] },
+    { id: 'gather_fish_vnd_4', profId: 'fishing', name: 'Đầu Cầu Đông Vịnh Ngư Đình', mapId: 'vinh-ngu-dinh', x: 1470, y: 945, reqLevel: 3, respawnSec: 120, expGain: 60, drops: [{ itemId: 'ca-han-bang', count: 2, chance: 0.8 }, { itemId: 'vay-ca-linh', count: 1, chance: 0.5 }, { itemId: 'kim-lan-bao-ngu', count: 1, chance: 0.1 }] },
     // Hồ Băng
     { id: 'gather_fish_hb_1', profId: 'fishing', name: 'Lỗ Băng Hàn Kính', mapId: 'ho-bang', x: 140, y: 680, reqLevel: 3, respawnSec: 120, expGain: 55, drops: [{ itemId: 'ca-han-bang', count: 2, chance: 0.85 }, { itemId: 'vay-ca-linh', count: 1, chance: 0.5 }] }
   ];

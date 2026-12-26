@@ -922,6 +922,15 @@
       iconRow: 5,
       desc: 'Lớp vảy cá linh ngư óng ánh, nhẹ và dai, dùng làm phụ liệu rèn giáp tăng né tránh.'
     },
+    'kim-lan-bao-ngu': {
+      id: 'kim-lan-bao-ngu',
+      name: 'Kim Lân Bảo Ngư',
+      type: 'material',
+      stackable: true,
+      iconCol: 0,
+      iconRow: 5,
+      desc: 'Bảo vật cá vảy vàng như đúc kim, trăm năm mới gặp một con ở Vịnh Ngư Đình. Vảy là phụ liệu rèn giáp hạng nhất, là bảo vật hiếm người trong tông săn tìm.'
+    },
     'da-tay-luyen': {
       id: 'da-tay-luyen',
       name: 'Đá Tẩy Luyện',

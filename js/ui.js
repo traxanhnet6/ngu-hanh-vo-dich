@@ -3406,33 +3406,49 @@
    */
   // FIXSMALL-3: biến hatFaceProbe đã gỡ cùng khối thăm dò hanhan-face-hat.png.
 
-  // Đợt P2J: URL chân dung đã chọn lúc tạo nhân vật, hoặc null khi save cũ
-  // (không có trường portrait) hay mã lạ. Đợt AVATAR: HUD và Bảng Nhân Vật
-  // không dùng hàm này nữa (luôn hiện mặt Hà Nhân); giữ lại cho online sau này.
+  // Đợt AVATAR-TY (Bui 23:01 26/12/2026): avatar góc trái đổi theo nhân
+  // vật đã chọn (mã trang phục đang mặc/chân dung lúc tạo, qua
+  // GameState.playerPortraitCode), không ép cứng mặt Hà Nhân nữa.
+  // Save cũ/Hà Nhân gốc không có mã -> null, lùi về mặt Hà Nhân như cũ.
   function portraitUrlForPlayer(p) {
-    if (!p || !p.portrait) return null;
+    if (!p) return null;
+    var code = (stateAPI && stateAPI.playerPortraitCode)
+      ? stateAPI.playerPortraitCode(p)
+      : (p.portrait || null);
+    if (!code) return null;
     if (typeof window !== 'undefined' && window.GamePortraits &&
-        window.GamePortraits.getPortrait && window.GamePortraits.getPortrait(p.portrait)) {
-      return window.GamePortraits.portraitUrl(p.portrait);
+        window.GamePortraits.getPortrait && window.GamePortraits.getPortrait(code)) {
+      return window.GamePortraits.portraitUrl(code);
     }
-    return null;
+    return 'assets/portraits/' + code + '.png';
+  }
+
+  // Đợt AVATAR-TY: đổi xưng hô thoại/mô tả theo giới tính nhân vật
+  // (nữ: "tỷ tỷ" thay "ca ca") qua GameState.adaptTextForPlayer.
+  function adaptForPlayer(text) {
+    if (stateAPI && stateAPI.adaptTextForPlayer) {
+      return stateAPI.adaptTextForPlayer(player, text);
+    }
+    return text;
   }
 
   function refreshPortraitHat() {
     var el = document.getElementById('hud-portrait');
     if (!el || !player) return;
-    // Đợt AVATAR: avatar HUD luôn là mặt Hà Nhân — chân dung tạo nhân vật
-    // (player.portrait, ví dụ F04) KHÔNG được ghi đè lên đây, vì sprite
-    // trong game là Hà Nhân đầu gấu trúc. player.portrait vẫn giữ trong
-    // save cho online sau này. Xóa ghi đè inline để nền CSS mặc định
-    // (hanhan-face.png) hiện ra.
-    el.style.backgroundPosition = '';
-    el.style.backgroundSize = '';
-    // FIXSMALL-3: đã gỡ lần thăm dò hanhan-face-hat.png — tệp chưa từng
-    // tồn tại ở bất kỳ cây nào nên mỗi lần đội nón là 1 lỗi 404; chân dung
-    // đội nón đã lùi về mặt thường (nền CSS hanhan-face.png) như trước.
-    // Khi nào có hình mặt đội nón thật thì thêm lại khối thăm dò này.
-    el.style.backgroundImage = '';
+    var pUrl = portraitUrlForPlayer(player);
+    if (pUrl) {
+      el.style.backgroundImage = "url('" + pUrl + "')";
+      // Chân dung 512x640 toàn thân: phóng 175% neo đỉnh — mặt rõ, vẫn
+      // thấy tóc/vai, không to quá trong ô avatar vừa phải 56x62.
+      el.style.backgroundSize = '175% auto';
+      el.style.backgroundPosition = '50% 0%';
+    } else {
+      // Không có mã hình dáng: xóa ghi đè inline để nền CSS mặc định
+      // (hanhan-face.png) hiện ra như cũ.
+      el.style.backgroundPosition = '';
+      el.style.backgroundSize = '';
+      el.style.backgroundImage = '';
+    }
   }
 
   function refreshHUD() {
@@ -3646,15 +3662,18 @@
     // Đợt ƯU TIÊN: Bảng Nhân Vật thêm tên đường tu đã chọn.
     if (realmEl) realmEl.textContent = (player.realm || 'Phàm Nhân') + cultivationPathSuffix();
 
-    // Đợt AVATAR: chân dung Bảng Nhân Vật luôn là mặt Hà Nhân
-    // (hanhan-face.png), khớp sprite trong game; ẩn nhãn mã chân dung
-    // (không hiện "F04" nữa). player.portrait vẫn giữ trong save.
+    // Đợt AVATAR-TY: chân dung Bảng Nhân Vật theo nhân vật đã chọn
+    // (cùng mã với avatar HUD góc trái); không có mã thì mặt Hà Nhân.
+    // Ẩn nhãn mã chân dung (không hiện "F04").
     var portraitWrap = document.getElementById('char-panel-portrait-wrap');
     var portraitEl = document.getElementById('char-panel-portrait');
     var portraitCodeEl = document.getElementById('char-panel-portrait-code');
     if (portraitWrap) {
       portraitWrap.classList.remove('hidden');
-      if (portraitEl) portraitEl.style.backgroundImage = "url('assets/chars/hanhan-face.png')";
+      if (portraitEl) {
+        portraitEl.style.backgroundImage = "url('" +
+          (portraitUrlForPlayer(player) || 'assets/chars/hanhan-face.png') + "')";
+      }
       if (portraitCodeEl) portraitCodeEl.style.display = 'none';
     }
 
@@ -4150,6 +4169,7 @@
       'dai-dien': 'Đại Điện',
       'son-coc': 'Sơn Cốc',
       'dai-truyen-tong': 'Đài Truyền Tống',
+      'vinh-ngu-dinh': 'Vịnh Ngư Đình',
       'ho-bang': 'Hồ Băng Hàn Kính',
       'mo-lua': 'Mỏ Lửa Xích Diệm',
       'hoang-mac': 'Hoang Mạc Hoàng Sa',
@@ -4168,7 +4188,7 @@
       // Đợt M2: bước mở đầu / tuyến giả mạo tông chủ — tên + mô tả từ module.
       if (titleEl) titleEl.textContent = targetInfo.title || 'Nhiệm vụ mở đầu';
       if (descEl) {
-        descEl.textContent = targetInfo.desc || '';
+        descEl.textContent = adaptForPlayer(targetInfo.desc || '');
         descEl.classList.remove('greyed');
       }
     } else if (!q.huntCompleted) {
@@ -4185,7 +4205,7 @@
     } else if (sectStage === 0) {
       if (titleEl) titleEl.textContent = 'Từ biệt Linh Nhi';
       if (descEl) {
-        descEl.textContent = 'Linh Nhi muốn theo ca ca lên tông môn. Nói chuyện với cô bé trước khi lên đường.';
+        descEl.textContent = adaptForPlayer('Linh Nhi muốn theo ca ca lên tông môn. Nói chuyện với cô bé trước khi lên đường.');
         descEl.classList.remove('greyed');
       }
     } else if (sectStage === 1) {
@@ -4212,7 +4232,7 @@
       var prog = mainStageProgressText(targetInfo);
       if (titleEl) titleEl.textContent = targetInfo.title + (prog ? ' (' + prog + ')' : '');
       if (descEl) {
-        descEl.textContent = targetInfo.desc || '';
+        descEl.textContent = adaptForPlayer(targetInfo.desc || '');
         descEl.classList.remove('greyed');
       }
     } else {
@@ -4320,7 +4340,35 @@
     updateMinimapBackground();
 
     if (minimapBgImg && minimapBgImg.complete && minimapBgImg.naturalWidth > 0) {
-      minimapCtx.drawImage(minimapBgImg, 0, 0, mw, mh);
+      if (mapData.expand) {
+        // MAPEXPAND: tranh lõi đúng tỉ lệ góc tây-bắc, vành tô màu chủ đề.
+        var exMM = mapData.expand;
+        minimapCtx.fillStyle = exMM.palette.base2;
+        minimapCtx.fillRect(0, 0, mw, mh);
+        if (exMM.theme === 'soncoc') {
+          minimapCtx.fillStyle = exMM.palette.base;
+          minimapCtx.fillRect(0, 0, exMM.coreW / mapData.width * mw, exMM.coreH / mapData.height * mh);
+          minimapCtx.drawImage(minimapBgImg, 384 / mapData.width * mw, 256 / mapData.height * mh, 1152 / mapData.width * mw, 768 / mapData.height * mh);
+        } else {
+          minimapCtx.drawImage(minimapBgImg, 0, 0, exMM.coreW / mapData.width * mw, exMM.coreH / mapData.height * mh);
+        }
+      } else {
+        minimapCtx.drawImage(minimapBgImg, 0, 0, mw, mh);
+      }
+    } else if (mapData.id === 'vinh-ngu-dinh') {
+      // VINHNGUDINH: minimap thủ tục — nước vịnh, bờ bắc, cầu + sàn đình.
+      minimapCtx.fillStyle = '#3d84a0'; minimapCtx.fillRect(0, 0, mw, mh);
+      minimapCtx.fillStyle = '#7da364';
+      minimapCtx.beginPath(); minimapCtx.moveTo(0, 0); minimapCtx.lineTo(mw, 0);
+      for (var mmx = mw; mmx >= 0; mmx -= 6) {
+        var mwx = mmx / mw * 1920;
+        minimapCtx.lineTo(mmx, (600 + 110 * Math.sin(mwx / 380 + 0.6)) / 1280 * mh);
+      }
+      minimapCtx.closePath(); minimapCtx.fill();
+      minimapCtx.fillStyle = '#9a7648';
+      [[404,610,84,372],[922,600,80,260],[1432,630,76,352],[776,848,364,288]].forEach(function (pr) {
+        minimapCtx.fillRect(pr[0] / 1920 * mw, pr[1] / 1280 * mh, pr[2] / 1920 * mw, pr[3] / 1280 * mh);
+      });
     } else {
       minimapCtx.fillStyle = '#222822';
       minimapCtx.fillRect(0, 0, mw, mh);
@@ -4675,12 +4723,16 @@
 
   function renderDialogueLine() {
     var textEl = document.getElementById('dialogue-text');
-    if (textEl && dialogueState.lines[dialogueState.step]) {
-      textEl.textContent = dialogueState.lines[dialogueState.step];
+    // Đợt AVATAR-TY: nhân vật nữ thì thoại gọi "tỷ tỷ" thay "ca ca".
+    // Giọng lồng tiếng tra theo đúng chữ hiển thị: câu đã đổi xưng hô
+    // chưa có audio tỷ tỷ nên im lặng, không đọc sai "ca ca".
+    var line = adaptForPlayer(dialogueState.lines[dialogueState.step]);
+    if (textEl && line) {
+      textEl.textContent = line;
     }
     // Lồng tiếng (Đợt 3, Note 3A): phát audio của đúng câu đang hiển thị
-    if (typeof window !== 'undefined' && window.GameVoice && dialogueState.lines[dialogueState.step]) {
-      window.GameVoice.playFor(dialogueState.npc ? dialogueState.npc.name : '', dialogueState.lines[dialogueState.step]);
+    if (typeof window !== 'undefined' && window.GameVoice && line) {
+      window.GameVoice.playFor(dialogueState.npc ? dialogueState.npc.name : '', line);
     }
   }
 
@@ -5316,7 +5368,7 @@
   }
 
   // Đợt 6 (mục 11) & DANMAP: lưới bản đồ trong bản đồ tổng quan — chạm để di chuyển qua mạng cổng/Đài Truyền Tống
-  var OVERVIEW_MAP_IDS = ['mieu_hoang', 'rung-doc', 'tong-mon', 'dai-dien', 'phong-luyen-dan', 'dai-truyen-tong', 'son-coc', 'ho-bang', 'mo-lua', 'hoang-mac', 'kiem-trung'];
+  var OVERVIEW_MAP_IDS = ['mieu_hoang', 'rung-doc', 'tong-mon', 'dai-dien', 'phong-luyen-dan', 'dai-truyen-tong', 'son-coc', 'vinh-ngu-dinh', 'ho-bang', 'mo-lua', 'hoang-mac', 'kiem-trung'];
 
   function renderOverviewGrid() {
     var grid = document.getElementById('overview-map-grid');

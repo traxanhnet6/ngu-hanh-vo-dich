@@ -8,6 +8,8 @@
  *  - dai-truyen-tong: Đài Truyền Tống Cổ Trận (960x672)
  *  - tay-luong: Thành Tây Lương (1600x1000, Đợt M2)
  *  - dinh-tien-mon: Đỉnh Tiên Môn (1920x1280, Đợt PENDING — map các phong)
+ *  MAPEXPAND 2026-12-26: map ngoài trời mở vành Đông/Nam (2880x1920;
+ *  Tây Lương 2400x1500, Ruộng Linh Mễ 1800x1200), lõi cũ giữ nguyên tọa độ.
  *
  * Tương thích cả Browser và Node.js.
  * Theo chuẩn Brief Đợt 3 & Hồ sơ 22-chuan-tong-mon.
@@ -473,10 +475,10 @@
       asset: 'assets/art/npc-thuongnhan.png',
       originalW: 259,
       originalH: 560,
-      w: 55,
-      h: 120,
-      x: 673,
-      y: 300,
+      w: 40,
+      h: 88,
+      x: 680,
+      y: 332,
       feetX: 700,
       feetY: 420,
       baseY: 420,
@@ -498,10 +500,10 @@
       asset: 'assets/art/npc-ansi.png',
       originalW: 251,
       originalH: 560,
-      w: 54,
-      h: 120,
-      x: 473,
-      y: 500,
+      w: 40,
+      h: 88,
+      x: 480,
+      y: 532,
       feetX: 500,
       feetY: 620,
       baseY: 620,
@@ -523,10 +525,10 @@
       asset: 'assets/art/npc-duocsu.png',
       originalW: 260,
       originalH: 560,
-      w: 56,
-      h: 120,
-      x: 972,
-      y: 500,
+      w: 40,
+      h: 88,
+      x: 980,
+      y: 532,
       feetX: 1000,
       feetY: 620,
       baseY: 620,
@@ -541,13 +543,48 @@
         'Hiệu thuốc nhà ta có thuốc cảm, củi sưởi, cả bẫy săn cho người đi rừng.',
         'Tiểu ca trông khỏe mạnh, nhưng muội muội ở miếu thì cần chăm sóc đấy.'
       ]
+    },
+    {
+      // MATAM-FIX 2026-12-27: Mã Tam đứng thật trước nhà ở bước matam1
+      // (trước đây chỉ có điểm tương tác vô hình nên Bui tới nhà không
+      // thấy nhân vật). Nói chuyện/bấm vào hắn = đối đầu như điểm cũ.
+      // modauStep do engine đọc trong isNpcActive để chỉ hiện đúng bước;
+      // va chạm chân bỏ qua NPC này (xem isWalkableTayLuong) để không
+      // chặn vô hình sau khi hắn rời đi.
+      id: 'npc_matam_tayluong',
+      name: 'Mã Tam',
+      asset: 'assets/art/npc-matam.png',
+      portrait: 'assets/art/npc-matam-portrait.png',
+      originalW: 320,
+      originalH: 560,
+      w: 64,
+      h: 110,
+      x: 1258,
+      y: 370,
+      feetX: 1290,
+      feetY: 480,
+      baseY: 480,
+      collisionRadius: 14,
+      standTile: { x: 1290, y: 522 },
+      questGate: null,
+      modauStep: 'matam1',
+      dialogueDefault: [
+        'Tiểu tử, bó củi của ngươi chỉ đáng ba đồng. Ở thành Tây Lương này, Mã Tam ta nói giá nào thì giá đó!',
+        'Không phục ư? Tay chân, dạy cho nó một bài học!'
+      ],
+      dialogueQuest: [
+        'Tiểu tử, bó củi của ngươi chỉ đáng ba đồng. Ở thành Tây Lương này, Mã Tam ta nói giá nào thì giá đó!',
+        'Không phục ư? Tay chân, dạy cho nó một bài học!'
+      ]
     }
   ];
 
-  // Nhà Mã Tam: standee tái dùng (nợ hình riêng ART-DEBT-M2-02 cùng sprite
-  // Mã Tam); điểm đối đầu S1 đặt trước nhà, không chồng NPC/cổng/spawn.
+  // Nhà Mã Tam là nhà trong tranh nền tòa thành (dãy nhà bắc 4 + nhà đông
+  // bắc, va chạm ở SCENERY_OBSTACLES_TAY_LUONG) + biển "Nhà Mã Tam" do
+  // engine vẽ tại điểm đối đầu. MATAM-FIX 2026-12-27: gỡ standee
+  // standee-temple.png tái dùng — nó là hình miếu hoang chồng lên nhà
+  // trong tranh, Bui phán "nhà Mã Tam miếu hoang".
   var STAND_OBJECTS_TAY_LUONG = [
-    { id: 'matam_house', asset: 'assets/art/standee-temple.png', originalW: 760, originalH: 613, w: 260, h: 202, x: 1180, y: 240, baseY: 442, baseRect: { x: 1200, y: 400, w: 220, h: 42 } },
     { id: 'pine_tl1', asset: 'assets/art/standee-pine.png', originalW: 299, originalH: 543, w: 130, h: 225, x: 150, y: 150, baseY: 375, ellipse: { cx: 205, cy: 355, rx: 30, ry: 9 } },
     { id: 'bamboo_tl1', asset: 'assets/art/standee-bamboo-cluster.png', originalW: 258, originalH: 480, w: 150, h: 280, x: 1400, y: 150, baseY: 430, ellipse: { cx: 1470, cy: 408, rx: 23, ry: 7 } },
     { id: 'rock_tl1', asset: 'assets/art/standee-rock-cluster.png', originalW: 417, originalH: 313, w: 140, h: 105, x: 700, y: 120, baseY: 225, ellipse: { cx: 765, cy: 205, rx: 57, ry: 17 } },
@@ -573,7 +610,19 @@
     { rect: { x: 0, y: 970, w: 1600, h: 30 } },
     { rect: { x: 0, y: 0, w: 40, h: 450 } },
     { rect: { x: 0, y: 550, w: 40, h: 450 } },
-    { rect: { x: 1560, y: 0, w: 40, h: 1000 } }
+    { rect: { x: 1560, y: 0, w: 40, h: 1000 } },
+    // TAYLUONG-CITADEL 2026-12-26: khối nhà trong tranh nền (giữ nguyên vị trí
+    // spawn/cổng/NPC/nhà Mã Tam cũ; phố chính + quảng trường + hẻm dọc đi được)
+    { rect: { x: 235, y: 95, w: 250, h: 285 } },   // dãy nhà bắc 1
+    { rect: { x: 550, y: 100, w: 165, h: 260 } },  // dãy nhà bắc 2 (NPC chợ 700,440 ngoài rect)
+    { rect: { x: 765, y: 95, w: 215, h: 265 } },   // dãy nhà bắc 3
+    { rect: { x: 1005, y: 115, w: 230, h: 265 } }, // dãy nhà bắc 4 (nhà Mã Tam chồng trên)
+    { rect: { x: 1260, y: 305, w: 200, h: 120 } }, // nhà đông bắc
+    { rect: { x: 190, y: 605, w: 285, h: 300 } },  // dãy nhà nam 1 (Bà Bán Bánh 500,640 ngoài rect)
+    { rect: { x: 535, y: 630, w: 165, h: 270 } },  // dãy nhà nam 2
+    { rect: { x: 730, y: 645, w: 250, h: 270 } },  // dãy nhà nam 3 (Lão Dược 1000,640 ngoài rect)
+    { rect: { x: 1020, y: 605, w: 220, h: 275 } }, // dãy nhà nam 4
+    { rect: { x: 1260, y: 570, w: 200, h: 190 } }  // nhà đông nam
   ];
 
   var ZONES_TAY_LUONG = [
@@ -607,6 +656,7 @@
     }
     for (var n = 0; n < NPCS_TAY_LUONG.length; n++) {
       var npc = NPCS_TAY_LUONG[n];
+      if (npc.modauStep) continue; // MATAM-FIX: NPC theo bước không chặn đường (tránh chặn vô hình khi đã rời map)
       var ndx = x - npc.feetX, ndy = y - npc.feetY;
       if (ndx * ndx + ndy * ndy <= npc.collisionRadius * npc.collisionRadius) return false;
     }
@@ -646,7 +696,7 @@
     gridSize: GRID_SIZE,
     cols: Math.ceil(1600 / GRID_SIZE),
     rows: Math.ceil(1000 / GRID_SIZE),
-    bgImage: null,
+    bgImage: 'assets/art/map-tay-luong-bg-v2.jpg', // TAYLUONG-CITADEL 2026-12-26: tranh tòa thành thật
     spawn: SPAWN_TAY_LUONG,
     standees: STAND_OBJECTS_TAY_LUONG,
     npcs: NPCS_TAY_LUONG,
@@ -1073,6 +1123,16 @@
       target: { x: 470, y: 625 },
       targetMap: 'ruong-linh-me',
       targetSpawn: { x: 120, y: 420 }
+    },
+    {
+      // Đợt VINHNGUDINH: cổng bờ nam xuống Vịnh Ngư Đình câu cá
+      id: 'exit_to_vinh_ngu_dinh',
+      name: 'Vịnh Ngư Đình',
+      rect: { x: 1180, y: 1245, w: 100, h: 35 },
+      chipLabel: 'Vịnh Ngư Đình',
+      target: { x: 1230, y: 1255 },
+      targetMap: 'vinh-ngu-dinh',
+      targetSpawn: { x: 960, y: 150 }
     },
     {
       // Đợt DANMAP: Cổng vào Phòng Luyện Đan (gian phòng riêng ở Tông Môn)
@@ -1608,7 +1668,8 @@
     { rect: { x: 495, y: 0, w: 425, h: 25 } },
     { rect: { x: 1000, y: 0, w: 920, h: 25 } },
     { rect: { x: 0, y: 1255, w: 905, h: 25 } },
-    { rect: { x: 1015, y: 1255, w: 410, h: 25 } },
+    { rect: { x: 1015, y: 1255, w: 165, h: 25 } },
+    { rect: { x: 1280, y: 1255, w: 145, h: 25 } }, // khe cổng Vịnh Ngư Đình 1180-1280
     { rect: { x: 1555, y: 1255, w: 365, h: 25 } },
     { rect: { x: 0, y: 0, w: 25, h: 1280 } },
     { rect: { x: 1895, y: 0, w: 25, h: 1280 } },
@@ -2778,7 +2839,7 @@
     gridSize: GRID_SIZE,
     cols: Math.ceil(1200 / GRID_SIZE),
     rows: Math.ceil(800 / GRID_SIZE),
-    bgImage: null, // Procedural canvas background
+    bgImage: 'assets/art/map-ruong-linh-me-bg-v2.jpg', // MAPREDO 2026-12-26 tranh ruộng thật
     spawn: SPAWN_RUONG_LINH_ME,
     standees: [],
     npcs: [],
@@ -3684,6 +3745,171 @@
     };
   }
 
+
+  // ============================================================
+  // MAP VỊNH NGƯ ĐÌNH (1920 x 1280) — Đợt VINHNGUDINH 26/12/2026
+  // Bui lệnh: "Map Vịnh Ngư Đình câu cá" + "Bảo vật cá câu cá".
+  // Vịnh câu cá phía nam Tông Môn: bờ cỏ/cát phía bắc, mặt vịnh phía
+  // nam, 3 cầu gỗ + sàn Ngư Đình giữa vịnh. VINHDEP 26/12/2026 (Bui
+  // phán hình cũ thô sơ): nền là tranh thủy mặc map-vinh-ngu-dinh-bg.jpg
+  // (1920x1280); mọi tọa độ dưới đây ĐO TRỰC TIẾP trên tranh (cầu/sàn
+  // bằng mặt nạ màu gỗ, bờ theo mép cát-nước) — đổi tranh phải đo lại.
+  // Vào bằng cổng bờ nam Tông Môn (x 1180-1280), về cùng cổng đó.
+  // ============================================================
+
+  // Mép cát-nước đo trên tranh, nội suy tuyến tính giữa các mốc.
+  var SHORE_PTS_VINH = [[0, 678], [300, 688], [600, 672], [960, 662], [1300, 676], [1600, 688], [1920, 672]];
+  function shoreYVinhNguDinh(x) {
+    for (var i = 1; i < SHORE_PTS_VINH.length; i++) {
+      if (x <= SHORE_PTS_VINH[i][0]) {
+        var a = SHORE_PTS_VINH[i - 1], b = SHORE_PTS_VINH[i];
+        return a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]);
+      }
+    }
+    return SHORE_PTS_VINH[SHORE_PTS_VINH.length - 1][1];
+  }
+
+  var SPAWN_VINH_NGU_DINH = { x: 960, y: 150 };
+
+  // Cầu gỗ + sàn đình: vùng đi được trên mặt nước.
+  var PIERS_VINH_NGU_DINH = [
+    { rect: { x: 404, y: 610, w: 84, h: 372 } },   // Cầu Tây (tranh: x398-493, y600-992)
+    { rect: { x: 922, y: 600, w: 80, h: 260 } },   // Cầu chính ra đình (tranh: x924-995)
+    { rect: { x: 1432, y: 630, w: 76, h: 352 } },  // Cầu Đông (tranh: x1426-1512, y638-992)
+    { rect: { x: 776, y: 848, w: 364, h: 288 } }   // Sàn Ngư Đình (tranh: x771-1144, y842-1141)
+  ];
+
+  var ZONES_VINH_NGU_DINH = [
+    { id: 'ngu_dinh', name: 'Ngư Đình', desc: 'Đình gỗ giữa vịnh, nơi ngư ông ngồi câu Kim Lân Bảo Ngư.', rect: { x: 776, y: 848, w: 364, h: 288 } },
+    { id: 'cau_tay', name: 'Cầu Gỗ Tây', desc: 'Cầu gỗ vươn ra mặt vịnh, cá Linh Ngư tụ dưới bóng cầu.', rect: { x: 380, y: 590, w: 140, h: 410 } },
+    { id: 'cau_dong', name: 'Cầu Gỗ Đông', desc: 'Đầu cầu đông nước sâu, thỉnh thoảng thấy vảy vàng lóe dưới sóng.', rect: { x: 1400, y: 610, w: 150, h: 390 } },
+    { id: 'vinh_ngu_dinh', name: 'Vịnh Ngư Đình', desc: 'Vịnh nước trong phía nam Tông Môn, bến câu cá của đệ tử.', rect: { x: 0, y: 0, w: 1920, h: 1280 } }
+  ];
+
+  var EXITS_VINH_NGU_DINH = [
+    {
+      id: 'exit_to_tong_mon',
+      name: 'Tông Môn',
+      rect: { x: 910, y: 0, w: 100, h: 34 },
+      chipLabel: 'Về Tông Môn',
+      target: { x: 960, y: 20 },
+      targetMap: 'tong-mon',
+      targetSpawn: { x: 1230, y: 1180 }
+    }
+  ];
+
+  var INTERACTABLES_VINH_NGU_DINH = [
+    { id: 'gather_fish_vnd_1', label: 'Câu Cá', x: 446, y: 945, radius: 52, action: 'n1_gather', nodeId: 'gather_fish_vnd_1' },
+    { id: 'gather_fish_vnd_2', label: 'Câu Cá', x: 660, y: 648, radius: 52, action: 'n1_gather', nodeId: 'gather_fish_vnd_2' },
+    { id: 'gather_fish_vnd_3', label: 'Câu Cá Bảo Vật', x: 960, y: 1052, radius: 56, action: 'n1_gather', nodeId: 'gather_fish_vnd_3' },
+    { id: 'gather_fish_vnd_4', label: 'Câu Cá Bảo Vật', x: 1470, y: 945, radius: 52, action: 'n1_gather', nodeId: 'gather_fish_vnd_4' }
+  ];
+
+  var NPCS_VINH_NGU_DINH = [
+    {
+      id: 'npc_lao_ngu_ong',
+      name: 'Lão Ngư Ông',
+      asset: 'assets/art/npc-ansi.png',
+      originalW: 251,
+      originalH: 560,
+      h: 112,
+      w: 50,
+      x: 795,
+      y: 918,
+      feetX: 820,
+      feetY: 1030,
+      baseY: 1030,
+      collisionRadius: 14,
+      standTile: { x: 820, y: 1030 },
+      dialogue: [
+        'Vịnh Ngư Đình này nước trong thấy đáy. Đầu cầu tây cá Linh Ngư nhiều, đệ tử mới cứ ra đó mà câu.',
+        'Còn Kim Lân Bảo Ngư... vảy vàng như đúc, trăm năm mới gặp một con. Muốn câu nó phải ra sàn đình này hoặc đầu cầu đông, tay nghề câu cá càng cao càng dễ gặp.',
+        'Câu được bảo vật thì đừng vội bán rẻ. Vảy của nó là phụ liệu rèn giáp hạng nhất đấy.'
+      ]
+    }
+  ];
+
+  // VINHDEP: cây/trúc/đá/đình đã nằm trong tranh nền — không standee
+  // nữa (tránh vẽ trùng); va chạm gốc cây/đá/chân đình ở obstacles dưới.
+  var STAND_OBJECTS_VINH_NGU_DINH = [];
+
+  var HARVEST_NODES_VINH_NGU_DINH = [
+    { id: 'harvest_vnd_1', itemId: 'la-thanh-tuy', name: 'Lá Thanh Tụy', x: 470, y: 520, radius: 48, respawnSec: 120, count: 1 },
+    { id: 'harvest_vnd_2', itemId: 'la-thanh-tuy', name: 'Lá Thanh Tụy', x: 1400, y: 380, radius: 48, respawnSec: 120, count: 1 }
+  ];
+
+  var SCENERY_OBSTACLES_VINH_NGU_DINH = [
+    { rect: { x: 855, y: 900, w: 210, h: 135 } }, // thân + chân đình trên sàn (mái tranh x835-1085)
+    { ellipse: { cx: 720, cy: 150, rx: 95, ry: 70 } },  // cụm đá tây đường đá
+    { ellipse: { cx: 1225, cy: 110, rx: 60, ry: 55 } }, // đá đông đường đá
+    { ellipse: { cx: 175, cy: 245, rx: 30, ry: 14 } },  // gốc đào tây bắc
+    { ellipse: { cx: 590, cy: 315, rx: 28, ry: 13 } },  // gốc đào giữa tây
+    { ellipse: { cx: 1385, cy: 225, rx: 28, ry: 13 } }, // gốc đào đông bắc
+    { ellipse: { cx: 1635, cy: 515, rx: 28, ry: 13 } }, // gốc đào ven bờ đông
+    { ellipse: { cx: 245, cy: 555, rx: 26, ry: 12 } },  // gốc đào ven bờ tây
+    { ellipse: { cx: 385, cy: 130, rx: 55, ry: 40 } },  // bụi trúc tây bắc
+    { ellipse: { cx: 1565, cy: 110, rx: 55, ry: 40 } }, // bụi trúc đông bắc
+    { ellipse: { cx: 1765, cy: 350, rx: 50, ry: 45 } }  // bụi trúc đông
+  ];
+
+  function isWalkableVinhNguDinh(x, y) {
+    if (x < 14 || x > 1920 - 14 || y < 14 || y > 1280 - 14) {
+      var inExit = false;
+      for (var e = 0; e < EXITS_VINH_NGU_DINH.length; e++) {
+        var er = EXITS_VINH_NGU_DINH[e].rect;
+        if (x >= er.x && x <= er.x + er.w && y >= er.y && y <= er.y + er.h) { inExit = true; break; }
+      }
+      if (!inExit) return false;
+    }
+    // Chân đình + gốc cây/đá trong tranh chặn
+    for (var s = 0; s < SCENERY_OBSTACLES_VINH_NGU_DINH.length; s++) {
+      var st = SCENERY_OBSTACLES_VINH_NGU_DINH[s];
+      if (st.rect) {
+        if (x >= st.rect.x && x <= st.rect.x + st.rect.w &&
+            y >= st.rect.y && y <= st.rect.y + st.rect.h) return false;
+      } else if (st.ellipse) {
+        if (pointInEllipse(x, y, st.ellipse)) return false;
+      }
+    }
+    // Cầu gỗ + sàn đình trên mặt nước
+    for (var p = 0; p < PIERS_VINH_NGU_DINH.length; p++) {
+      var pr = PIERS_VINH_NGU_DINH[p].rect;
+      if (x >= pr.x && x <= pr.x + pr.w && y >= pr.y && y <= pr.y + pr.h) return true;
+    }
+    // Bờ đất phía bắc đường bờ; dưới đường bờ là mặt vịnh (không đi được)
+    return y <= shoreYVinhNguDinh(x) - 8;
+  }
+
+  var collisionGridVinhNguDinh = buildGrid(1920, 1280, isWalkableVinhNguDinh);
+  forceWalkable(collisionGridVinhNguDinh, SPAWN_VINH_NGU_DINH.x, SPAWN_VINH_NGU_DINH.y);
+  forceWalkable(collisionGridVinhNguDinh, EXITS_VINH_NGU_DINH[0].target.x, EXITS_VINH_NGU_DINH[0].target.y);
+  INTERACTABLES_VINH_NGU_DINH.forEach(function (it) {
+    forceWalkable(collisionGridVinhNguDinh, it.x, it.y);
+  });
+  forceWalkable(collisionGridVinhNguDinh, NPCS_VINH_NGU_DINH[0].feetX, NPCS_VINH_NGU_DINH[0].feetY);
+
+  var MAP_VINH_NGU_DINH = {
+    id: 'vinh-ngu-dinh',
+    name: 'Vịnh Ngư Đình',
+    width: 1920,
+    height: 1280,
+    gridSize: GRID_SIZE,
+    cols: Math.ceil(1920 / GRID_SIZE),
+    rows: Math.ceil(1280 / GRID_SIZE),
+    bgImage: 'assets/art/map-vinh-ngu-dinh-bg.jpg', // VINHDEP tranh thủy mặc; chưa nạp xong engine lùi nền thủ tục
+    spawn: SPAWN_VINH_NGU_DINH,
+    standees: STAND_OBJECTS_VINH_NGU_DINH,
+    npcs: NPCS_VINH_NGU_DINH,
+    interactables: INTERACTABLES_VINH_NGU_DINH,
+    harvestNodes: HARVEST_NODES_VINH_NGU_DINH,
+    monsterPacks: [],
+    zones: ZONES_VINH_NGU_DINH,
+    obstacles: SCENERY_OBSTACLES_VINH_NGU_DINH,
+    exits: EXITS_VINH_NGU_DINH,
+    collisionGrid: collisionGridVinhNguDinh,
+    isWalkable: isWalkableVinhNguDinh
+  };
+
   // ============================================================
   // HỆ THỐNG QUẢN LÝ BẢN ĐỒ TOÀN CỤC
   // ============================================================
@@ -3708,6 +3934,615 @@
     collisionGrid: null
   };
 
+  // ============================================================
+  // MAPEXPAND 2026-12-26: mở rộng map ngoài trời (lệnh Bui "Map rộng thêm")
+  // Nguyên tắc cứng: lõi cũ giữ nguyên 100% tọa độ spawn/NPC/cổng trong/
+  // nhiệm vụ/điểm hái/ô trồng; chỉ thêm vành Đông + Nam, cổng biên đông/nam
+  // dời ra biên mới, tường biên lõi đông/nam gỡ bỏ (trừ vách đá Tông Môn,
+  // sông dung nham Mỏ Lửa giữ lại + bắc cầu, mặt vịnh Vịnh Ngư Đình giữ
+  // nước + thêm cầu gỗ). Tranh nền gốc vẽ nguyên khổ ở góc tây-bắc trong
+  // engine (drawExpandedBg), vành vẽ thủ tục lấy mẫu texture từ chính tranh
+  // gốc + đường mòn nối lõi + standee có va chạm chân đế + điểm hái/quái
+  // thường (không nhân bản boss/tinh anh/NPC). Nội thất giữ nguyên.
+  // ============================================================
+
+  var EXPAND_ASSETS = {
+    pine:      { asset: 'assets/art/standee-pine.png', ow: 299, oh: 543, w: 140, rxr: 0.235, cyOff: 20 },
+    bamboo:    { asset: 'assets/art/standee-bamboo-cluster.png', ow: 258, oh: 480, w: 165, rxr: 0.15, cyOff: 25 },
+    rock:      { asset: 'assets/art/standee-rock-cluster.png', ow: 417, oh: 313, w: 145, rxr: 0.41, cyOff: 23 },
+    bush:      { asset: 'assets/art/standee-bush.png', ow: 309, oh: 313, w: 125, rxr: 0.38, cyOff: 19 },
+    ruined:    { asset: 'assets/art/standee-ruined-blocks.png', ow: 409, oh: 313, w: 210, rxr: 0.45, cyOff: 34 },
+    broadleaf: { asset: 'assets/art/standee-broadleaf.png', ow: 453, oh: 564, w: 245, rxr: 0.395, cyOff: 44 },
+    twisted:   { asset: 'assets/art/standee-twisted-tree.png', ow: 387, oh: 585, w: 255, rxr: 0.447, cyOff: 54 },
+    giant:     { asset: 'assets/art/standee-giant-tree.png', ow: 666, oh: 815, w: 400, rxr: 0.39, cyOff: 70 },
+    log:       { asset: 'assets/art/standee-fallen-log.png', ow: 400, oh: 256, w: 190, rxr: 0.30, cyOff: 16 },
+    icePine:   { asset: 'assets/art/standee-ice-pine.png', ow: 392, oh: 585, w: 150, rxr: 0.23, cyOff: 20 },
+    iceRock:   { asset: 'assets/art/standee-ice-rock.png', ow: 306, oh: 355, w: 165, rxr: 0.42, cyOff: 22 },
+    obsidian:  { asset: 'assets/art/standee-obsidian-spire.png', ow: 245, oh: 647, w: 115, rxr: 0.44, cyOff: 18 },
+    lavaRock:  { asset: 'assets/art/standee-lava-rock.png', ow: 426, oh: 313, w: 165, rxr: 0.24, cyOff: 14 },
+    pillar:    { asset: 'assets/art/standee-ruin-pillar.png', ow: 220, oh: 585, w: 120, rxr: 0.48, cyOff: 22 },
+    bone:      { asset: 'assets/art/standee-desert-bone.png', ow: 536, oh: 449, w: 300, rxr: 0.32, cyOff: 30 },
+    sword:     { asset: 'assets/art/standee-sword-monolith.png', ow: 304, oh: 668, w: 150, rxr: 0.50, cyOff: 24 },
+    rust:      { asset: 'assets/art/standee-rust-blades.png', ow: 371, oh: 334, w: 150, rxr: 0.38, cyOff: 18 },
+    peakPine:  { asset: 'assets/art/obj-peak-pine.png', ow: 1083, oh: 1756, w: 148, rxr: 0.24, cyOff: 20 },
+    peakRock:  { asset: 'assets/art/obj-peak-rock.png', ow: 1218, oh: 1084, w: 130, rxr: 0.41, cyOff: 22 },
+    lantern:   { asset: 'assets/art/obj-peak-lantern.png', ow: 938, oh: 1789, w: 72, rxr: 0.23, cyOff: 14 },
+    denDa:     { asset: 'assets/art/obj-den-da.png', ow: 62, oh: 118, w: 62, rxr: 0.32, cyOff: 8 }
+  };
+
+  function expandRng(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function distToSegment(px, py, x1, y1, x2, y2) {
+    var dx = x2 - x1, dy = y2 - y1;
+    var len2 = dx * dx + dy * dy || 1;
+    var t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / len2));
+    var qx = x1 + t * dx, qy = y1 + t * dy;
+    return Math.hypot(px - qx, py - qy);
+  }
+
+  function distToPaths(px, py, paths) {
+    var best = 1e9;
+    for (var i = 0; i < paths.length; i++) {
+      var line = paths[i];
+      for (var j = 0; j + 1 < line.length; j++) {
+        var d = distToSegment(px, py, line[j][0], line[j][1], line[j + 1][0], line[j + 1][1]);
+        if (d < best) best = d;
+      }
+    }
+    return best;
+  }
+
+  // Đường mòn vành chuẩn cho map 1920x1280 -> 2880x1920: lối đông tại
+  // (1920,eastY), lối nam tại (southX,1280), qua tâm khu đông (2400,640)
+  // và tâm khu nam (1440,1600) để chạm khu vực trong bản đồ tổng quan đi được.
+  function expandPathsStd(eastY, southX) {
+    return [
+      [[1820, eastY], [2050, eastY - 40], [2280, 600], [2400, 640], [2560, 470], [2700, 300]],
+      [[2400, 640], [2560, 860], [2680, 1120], [2620, 1420], [2520, 1580]],
+      [[southX, 1210], [southX + 40, 1420], [1180, 1560], [1440, 1600], [1880, 1660], [2280, 1620], [2520, 1580]],
+      [[1440, 1600], [1080, 1700], [700, 1760], [360, 1800]],
+      [[2560, 860], [2400, 1050], [2320, 1280]]
+    ];
+  }
+
+  function expandHarvestStd(prefix, items) {
+    var pts = [[2250, 380], [2680, 760], [2050, 1450], [760, 1660]];
+    return pts.map(function (p, i) {
+      var it = items[i % items.length];
+      return { id: 'harvest_' + prefix + '_expand_' + (i + 1), itemId: it[0], name: it[1], x: p[0], y: p[1], radius: 48, respawnSec: it[2] || 180, count: 1 };
+    });
+  }
+
+  function expandPacksStd(prefix, species) {
+    var pts = [[2520, 520, 3], [2180, 1080, 3], [1680, 1500, 4], [620, 1620, 3]];
+    return pts.map(function (p, i) {
+      return { id: 'pack_' + prefix + '_expand_' + (i + 1), speciesId: species[i % species.length], count: p[2], anchor: { x: p[0], y: p[1] }, spread: 55 };
+    });
+  }
+
+  var EXPAND_CONFIGS = [
+    {
+      map: MAP_MIEU_HOANG, theme: 'mieu', seed: 1101, newW: 2880, newH: 1920,
+      paths: expandPathsStd(475, 830),
+      zoneEast: ['Đông Sơn Miếu Ngoại', 'Sườn núi đông sau miếu: thông già, đá đổ và bãi cỏ linh dược.'],
+      zoneSouth: ['Nam Sơn Hạ', 'Chân núi phía nam: đường mòn xuống núi qua rừng thông và hồ nhỏ.'],
+      standeeTypes: ['pine', 'pine', 'bamboo', 'rock', 'bush', 'ruined', 'log'],
+      features: [
+        { kind: 'pond', x: 2380, y: 980, rx: 170, ry: 95, block: true },
+        { kind: 'pond', x: 700, y: 1500, rx: 140, ry: 75, block: true }
+      ],
+      harvest: expandHarvestStd('mh', [['la-thanh-tuy', 'Lá Thanh Tụy', 120], ['bo-cui', 'Gốc Củi', 60]]),
+      packs: expandPacksStd('mh', ['ga_rung']),
+      src: [[1400, 700, 450, 500], [100, 900, 500, 320], [700, 900, 600, 300]],
+      palette: { base: '#7d9a5e', base2: '#5d7d49', path: '#b39a6b', pathLight: '#cbb483', detail: 'grass' }
+    },
+    {
+      map: MAP_RUNG_DOC, theme: 'rungdoc', seed: 2202, newW: 2880, newH: 1920,
+      paths: expandPathsStd(560, 960),
+      zoneEast: ['Đông Lâm Thanh Tụy', 'Rừng sâu phía đông: cổ thụ, sương độc mỏng và linh chi dưới gốc cây.'],
+      zoneSouth: ['Nam Lâm Trũng Sương', 'Trũng thấp phía nam, suối độc chảy qua bãi thảo tinh.'],
+      standeeTypes: ['broadleaf', 'twisted', 'bush', 'rock', 'log', 'giant', 'bamboo'],
+      features: [
+        { kind: 'pond', x: 2380, y: 980, rx: 170, ry: 95, block: true },
+        { kind: 'pond', x: 700, y: 1500, rx: 140, ry: 75, block: true }
+      ],
+      harvest: expandHarvestStd('rd', [['hoa-giai-doc', 'Hoa Giải Độc', 300], ['la-thanh-tuy', 'Lá Thanh Tụy', 120], ['linh-chi-rung', 'Linh Chi Rừng', 900]]),
+      packs: expandPacksStd('rd', ['thao_tinh', 'nhen_xanh']),
+      src: [[200, 200, 600, 400], [1100, 800, 700, 400], [300, 900, 600, 300]],
+      palette: { base: '#6d8f57', base2: '#4d6d42', path: '#a68d5f', pathLight: '#bfa87a', detail: 'grass' }
+    },
+    {
+      map: MAP_TONG_MON, theme: 'tongmon', seed: 3303, newW: 2880, newH: 1920,
+      // Đông lõi là vách đá bí cảnh/tháp: không phá vách, vành đông vào từ nam.
+      paths: [
+        [[960, 1210], [960, 1450], [1100, 1580], [1440, 1600], [1880, 1660], [2280, 1620], [2520, 1580]],
+        [[1230, 1210], [1230, 1420], [1300, 1540]],
+        [[1490, 1210], [1490, 1400], [1600, 1560], [1880, 1660]],
+        [[2520, 1580], [2620, 1250], [2680, 980], [2560, 760], [2400, 640], [2560, 470], [2700, 300]],
+        [[1440, 1600], [1080, 1700], [700, 1760], [360, 1800]],
+        [[2400, 640], [2220, 520], [2100, 360]]
+      ],
+      zoneEast: ['Đông Sơn Ngoại Viện', 'Sườn núi đông ngoài sơn môn: rừng trúc, đài ngắm mây và bãi luyện kiếm.'],
+      zoneSouth: ['Nam Sơn Môn Ngoại', 'Đường núi phía nam sơn môn, nối ba cổng xuống miếu, đài truyền tống và vịnh.'],
+      standeeTypes: ['bamboo', 'bamboo', 'pine', 'bush', 'rock'],
+      features: [
+        { kind: 'pond', x: 2320, y: 1050, rx: 160, ry: 90, block: true },
+        { kind: 'plaza', x: 700, y: 1500, rx: 170, ry: 95, block: false }
+      ],
+      harvest: expandHarvestStd('tm', [['la-thanh-tuy', 'Lá Thanh Tụy', 90]]),
+      packs: expandPacksStd('tm', ['thao_tinh']),
+      src: [[90, 90, 380, 260], [60, 760, 420, 220], [1180, 720, 260, 220]],
+      palette: { base: '#7f9c63', base2: '#5f7f4c', path: '#b8a67e', pathLight: '#d0bf96', detail: 'grass' }
+    },
+    {
+      map: MAP_DINH_TIEN_MON, theme: 'dinh', seed: 4404, newW: 2880, newH: 1920,
+      paths: expandPathsStd(640, 960),
+      zoneEast: ['Đông Phong Vân Đài', 'Thềm đá đông đỉnh: thông đỉnh núi, lan can đá và biển mây.'],
+      zoneSouth: ['Nam Phong Thềm Mây', 'Thềm nam dưới đỉnh, vườn dược và sân tĩnh tọa ngoài trời.'],
+      standeeTypes: ['peakPine', 'peakPine', 'peakRock', 'lantern', 'bush'],
+      features: [
+        { kind: 'pond', x: 2380, y: 980, rx: 170, ry: 95, block: true },
+        { kind: 'plaza', x: 700, y: 1500, rx: 180, ry: 100, block: false }
+      ],
+      harvest: expandHarvestStd('dtm', [['la-thanh-tuy', 'Lá Thanh Tụy', 120]]),
+      packs: [],
+      src: [[80, 500, 300, 600], [1500, 950, 350, 280]],
+      palette: { base: '#86a06b', base2: '#647d52', path: '#b3a888', pathLight: '#c9bb9c', detail: 'grass' }
+    },
+    {
+      map: MAP_SON_COC, theme: 'soncoc', seed: 5505, newW: 2880, newH: 1920,
+      paths: expandPathsStd(640, 960),
+      zoneEast: ['Đông Cốc Ngoại', 'Thung lũng đông ngoài sơn cốc: suối, trúc và linh mạch lộ thiên.'],
+      zoneSouth: ['Nam Cốc Linh Tuyền', 'Hạ lưu suối phía nam, bãi linh dược và rừng thông.'],
+      standeeTypes: ['bamboo', 'pine', 'broadleaf', 'bush', 'rock', 'twisted'],
+      features: [
+        { kind: 'pond', x: 2380, y: 980, rx: 170, ry: 95, block: true },
+        { kind: 'pond', x: 700, y: 1500, rx: 140, ry: 75, block: true }
+      ],
+      harvest: expandHarvestStd('sc', [['thanh-tam-thao', 'Thanh Tâm Thảo', 120], ['linh-chi-rung', 'Linh Chi Rừng', 300], ['la-thanh-tuy', 'Lá Thanh Tụy', 120]]),
+      packs: expandPacksStd('sc', ['thao_tinh', 'nhen_xanh']),
+      src: [[80, 520, 360, 220], [700, 520, 380, 220], [80, 80, 300, 200]],
+      palette: { base: '#7fa366', base2: '#5c7f4e', path: '#b39a6b', pathLight: '#cbb483', detail: 'grass' }
+    },
+    {
+      map: MAP_HO_BANG, theme: 'hobang', seed: 6606, newW: 2880, newH: 1920,
+      paths: expandPathsStd(640, 960),
+      zoneEast: ['Đông Hồ Băng Nguyên', 'Mặt băng đông hồ: thông tuyết, đá băng và vết nứt phát sáng.'],
+      zoneSouth: ['Nam Hồ Tuyết Nguyên', 'Bãi tuyết phía nam, băng tinh kết dưới lớp băng mỏng.'],
+      standeeTypes: ['icePine', 'icePine', 'iceRock', 'iceRock', 'rock'],
+      features: [
+        { kind: 'icepond', x: 2380, y: 980, rx: 190, ry: 105, block: false },
+        { kind: 'icepond', x: 700, y: 1500, rx: 160, ry: 85, block: false }
+      ],
+      harvest: expandHarvestStd('hb', [['bang-tinh', 'Băng Tinh', 300], ['tuyet-lien', 'Tuyết Liên', 600]]),
+      packs: expandPacksStd('hb', ['bang_tinh']),
+      src: [[700, 200, 900, 700], [200, 200, 500, 800]],
+      palette: { base: '#cfe0e8', base2: '#a9c6d4', path: '#e8f2f5', pathLight: '#ffffff', detail: 'snow' }
+    },
+    {
+      map: MAP_MO_LUA, theme: 'molua', seed: 7707, newW: 2880, newH: 1920,
+      lavaSplit: true,
+      paths: expandPathsStd(610, 920),
+      zoneEast: ['Đông Mỏ Xích Diệm', 'Bãi tro đông mỏ: cột hắc diệu, hồ dung nham và quặng đỏ lộ thiên.'],
+      zoneSouth: ['Nam Mỏ Tro Tàn', 'Tro tàn phía nam, lưu huỳnh vàng kết quanh miệng phun nguội.'],
+      standeeTypes: ['obsidian', 'lavaRock', 'lavaRock', 'rock'],
+      features: [
+        { kind: 'lava', x: 2380, y: 980, rx: 170, ry: 95, block: true },
+        { kind: 'lava', x: 700, y: 1500, rx: 140, ry: 75, block: true },
+        { kind: 'bridge', rect: { x: 1800, y: 552, w: 190, h: 116 } },
+        { kind: 'bridge', rect: { x: 852, y: 1110, w: 136, h: 230 } }
+      ],
+      harvest: expandHarvestStd('ml', [['quang-do', 'Quặng Đỏ', 300], ['luu-huynh-vang', 'Lưu Huỳnh Vàng', 600], ['hoa-tinh-tho', 'Hỏa Tinh Thô', 900]]),
+      packs: expandPacksStd('ml', ['hoa_thu']),
+      src: [[200, 150, 600, 500], [900, 700, 500, 350]],
+      palette: { base: '#4a3a34', base2: '#2e2320', path: '#7a5c48', pathLight: '#96755a', detail: 'ember' }
+    },
+    {
+      map: MAP_HOANG_MAC, theme: 'hoangmac', seed: 8808, newW: 2880, newH: 1920,
+      paths: expandPathsStd(640, 960),
+      zoneEast: ['Đông Mạc Cổ Thành', 'Phế tích đông mạc: cột đổ, xương thú khổng lồ và cồn cát.'],
+      zoneSouth: ['Nam Mạc Ốc Đảo', 'Ốc đảo nhỏ phía nam, nước trong giữa biển cát.'],
+      standeeTypes: ['pillar', 'bone', 'ruined', 'rock', 'bush'],
+      features: [
+        { kind: 'oasis', x: 2380, y: 980, rx: 170, ry: 95, block: true },
+        { kind: 'oasis', x: 700, y: 1500, rx: 150, ry: 80, block: true }
+      ],
+      harvest: expandHarvestStd('hm', [['cat-tinh', 'Cát Tinh', 300], ['xuong-linh-thao', 'Xương Linh Thảo', 600]]),
+      packs: expandPacksStd('hm', ['sa_trung']),
+      src: [[100, 80, 700, 350], [1100, 700, 700, 450]],
+      palette: { base: '#dcbd85', base2: '#c2a068', path: '#e8d2a0', pathLight: '#f2e2b8', detail: 'sand' }
+    },
+    {
+      map: MAP_KIEM_TRUNG, theme: 'kiemtrung', seed: 9909, newW: 2880, newH: 1920,
+      paths: expandPathsStd(640, 960),
+      zoneEast: ['Đông Trủng Kiếm Mộ', 'Mộ kiếm phía đông: bia kiếm, kiếm gỉ và vết kiếm khí trên đá.'],
+      zoneSouth: ['Nam Trủng Tàn Kiếm', 'Bãi tàn kiếm phía nam, sắt huyền vụn lẫn trong tro xám.'],
+      standeeTypes: ['sword', 'rust', 'rock', 'pillar'],
+      features: [
+        { kind: 'swordscar', x: 2380, y: 980, rx: 200, ry: 110, block: false },
+        { kind: 'swordscar', x: 700, y: 1500, rx: 170, ry: 90, block: false }
+      ],
+      harvest: expandHarvestStd('kt', [['sat-huyen-vun', 'Sắt Huyền Vụn', 300], ['bot-kiem-khi', 'Bột Kiếm Khí', 600]]),
+      packs: expandPacksStd('kt', ['kiem_linh']),
+      src: [[100, 700, 700, 500], [1200, 150, 600, 400]],
+      palette: { base: '#9aa0a2', base2: '#767d80', path: '#b8bcba', pathLight: '#cfd2ce', detail: 'ash' }
+    },
+    {
+      map: MAP_TAY_LUONG, theme: 'tayluong', seed: 11110, newW: 2400, newH: 1500, standeeCount: 26,
+      // Ngoài thành đông/nam: phố chính nối ra chợ ngoại thành + bến sông;
+      // tường thành lõi mở hai cổng đông (y510) và nam (x800).
+      paths: [
+        [[1540, 510], [1850, 510], [2100, 560], [2280, 640]],
+        [[800, 960], [820, 1180], [1000, 1320], [1300, 1380]],
+        [[2100, 560], [2050, 900], [1900, 1200], [1600, 1340], [1300, 1380]],
+        [[2280, 640], [2320, 900]]
+      ],
+      zoneEast: ['Ngoại Thành Đông', 'Chợ ngoại thành và bến sông phía đông Tây Lương.'],
+      zoneSouth: ['Ngoại Thành Nam', 'Ruộng và đường quan phía nam thành.'],
+      standeeTypes: ['pine', 'bamboo', 'bush', 'rock'],
+      // Tường thành seam đông/nam (khớp hình vẽ engine), chừa cổng đông/nam.
+      extraObstacles: [
+        { rect: { x: 1582, y: 0, w: 36, h: 450 } },
+        { rect: { x: 1582, y: 570, w: 36, h: 430 } },
+        { rect: { x: 0, y: 982, w: 730, h: 36 } },
+        { rect: { x: 870, y: 982, w: 730, h: 36 } }
+      ],
+      features: [
+        { kind: 'field', rect: { x: 1680, y: 760, w: 420, h: 260 }, block: false },
+        { kind: 'field', rect: { x: 240, y: 1120, w: 460, h: 280 }, block: false },
+        { kind: 'pond', x: 2180, y: 1080, rx: 150, ry: 190, block: true }
+      ],
+      harvest: [
+        { id: 'harvest_tl_expand_1', itemId: 'la-thanh-tuy', name: 'Lá Thanh Tụy', x: 1950, y: 380, radius: 48, respawnSec: 180, count: 1 },
+        { id: 'harvest_tl_expand_2', itemId: 'bo-cui', name: 'Gốc Củi', x: 520, y: 1280, radius: 48, respawnSec: 90, count: 1 }
+      ],
+      packs: [],
+      src: [[80, 430, 300, 120], [1150, 850, 380, 110]],
+      palette: { base: '#8fa364', base2: '#6d844e', path: '#b3a077', pathLight: '#c9b78d', detail: 'grass' }
+    },
+    {
+      map: MAP_RUONG_LINH_ME, theme: 'ruong', seed: 12111, newW: 1800, newH: 1200, standeeCount: 22,
+      paths: [
+        [[1140, 420], [1380, 420], [1560, 500], [1680, 640]],
+        [[600, 760], [620, 950], [800, 1060], [1100, 1100]],
+        [[1680, 640], [1620, 900], [1400, 1050], [1100, 1100]]
+      ],
+      zoneEast: ['Đông Điền Bậc Thang', 'Ruộng bậc thang phía đông, mương nước và bờ cỏ.'],
+      zoneSouth: ['Nam Điền Linh Mễ', 'Ruộng nam và ao sen dưới chân ruộng chính.'],
+      standeeTypes: ['bamboo', 'bush', 'pine', 'rock'],
+      features: [
+        { kind: 'field', rect: { x: 1280, y: 120, w: 440, h: 240 }, block: false },
+        { kind: 'field', rect: { x: 1280, y: 760, w: 440, h: 300 }, block: false },
+        { kind: 'field', rect: { x: 140, y: 880, w: 420, h: 240 }, block: false },
+        { kind: 'pond', x: 980, y: 930, rx: 150, ry: 80, block: true }
+      ],
+      harvest: [
+        { id: 'harvest_rlm_expand_1', itemId: 'la-thanh-tuy', name: 'Lá Thanh Tụy', x: 1500, y: 420, radius: 48, respawnSec: 180, count: 1 },
+        { id: 'harvest_rlm_expand_2', itemId: 'la-thanh-tuy', name: 'Lá Thanh Tụy', x: 700, y: 1020, radius: 48, respawnSec: 180, count: 1 }
+      ],
+      packs: [],
+      src: [[40, 300, 180, 400], [980, 80, 180, 300]],
+      palette: { base: '#8cab62', base2: '#6c8c4c', path: '#b8a67e', pathLight: '#d0bf96', detail: 'grass' }
+    },
+    {
+      map: MAP_VINH_NGU_DINH, theme: 'vinh', seed: 13112, newW: 2880, newH: 1920, standeeCount: 18, waterRim: true,
+      // Mặt vịnh mở đông/nam: bờ đất đông bắc nối lõi, cầu gỗ đông nối cầu
+      // đông cũ, cầu nam từ sàn đình xuống sàn câu nam, vòng cầu nối hai sàn.
+      paths: [
+        [[1508, 942], [2000, 942], [2620, 942]],
+        [[962, 1136], [962, 1740]],
+        [[1180, 1760], [2580, 1760]],
+        [[2580, 1120], [2580, 1760]]
+      ],
+      piers: [
+        { rect: { x: 1508, y: 900, w: 1150, h: 84 } },
+        { rect: { x: 2450, y: 820, w: 340, h: 300 } },
+        { rect: { x: 920, y: 1136, w: 84, h: 560 } },
+        { rect: { x: 760, y: 1650, w: 420, h: 210 } },
+        { rect: { x: 1180, y: 1720, w: 1440, h: 80 } },
+        { rect: { x: 2540, y: 1120, w: 84, h: 680 } }
+      ],
+      zoneEast: ['Cầu Gỗ Đông Vịnh', 'Cầu gỗ dài ra mặt vịnh đông, sàn câu cá cuối cầu.'],
+      zoneSouth: ['Sàn Câu Nam Vịnh', 'Sàn gỗ phía nam vịnh, nước sâu cá lớn.'],
+      zoneEastRect: { x: 1920, y: 760, w: 960, h: 420 },
+      zoneSouthRect: { x: 700, y: 1280, w: 560, h: 640 },
+      standeeTypes: ['pine', 'bamboo', 'bush', 'rock'],
+      features: [],
+      harvest: [
+        { id: 'harvest_vnd_expand_1', itemId: 'la-thanh-tuy', name: 'Lá Thanh Tụy', x: 2150, y: 380, radius: 48, respawnSec: 180, count: 1 },
+        { id: 'harvest_vnd_expand_2', itemId: 'la-thanh-tuy', name: 'Lá Thanh Tụy', x: 2550, y: 300, radius: 48, respawnSec: 180, count: 1 }
+      ],
+      packs: [],
+      interactables: [
+        { id: 'gather_fish_vnd_expand_1', label: 'Câu Cá', x: 2620, y: 1050, radius: 52, action: 'n1_gather', nodeId: 'gather_fish_vnd_expand_1' },
+        { id: 'gather_fish_vnd_expand_2', label: 'Câu Cá Bảo Vật', x: 970, y: 1780, radius: 56, action: 'n1_gather', nodeId: 'gather_fish_vnd_expand_2' }
+      ],
+      src: [[80, 1060, 520, 200], [1250, 1060, 600, 200]],
+      srcLand: [[100, 80, 600, 380], [1300, 80, 500, 340]],
+      palette: { base: '#4f9db4', base2: '#2f728f', path: '#8a6a42', pathLight: '#a37f4f', detail: 'water' }
+    }
+  ];
+
+  function expandShoreY(x) { return 672 + 55 * Math.sin((x - 1920) / 420); } // khớp mép cát lõi y672 tại x1920
+
+  function expandOneMap(cfg) {
+    var map = cfg.map;
+    var coreW = map.width, coreH = map.height;
+    var newW = cfg.newW, newH = cfg.newH;
+    var origWalk = map.isWalkable;
+    var origGrid = map.collisionGrid;
+    var rnd = expandRng(cfg.seed);
+
+    // 1. Cổng biên đông/nam dời ra biên mới (cổng trong giữ nguyên).
+    (map.exits || []).forEach(function (e) {
+      if (e.rect.x + e.rect.w >= coreW - 2 && e.rect.x > coreW / 2) {
+        e.rect.x += newW - coreW;
+        if (e.target) e.target.x += newW - coreW;
+      } else if (e.rect.y + e.rect.h >= coreH - 2 && e.rect.y > coreH / 2) {
+        e.rect.y += newH - coreH;
+        if (e.target) e.target.y += newH - coreH;
+      }
+    });
+
+    // 2. Gỡ tường biên lõi đông/nam (mỏng <=60px). Mỏ Lửa: sông dung nham
+    // đông/nam giữ lại, chỉ xẻ khe bắc cầu (đông y560-660, nam x860-980).
+    for (var oi = map.obstacles.length - 1; oi >= 0; oi--) {
+      var o = map.obstacles[oi];
+      if (!o.rect) continue;
+      var r = o.rect;
+      if (cfg.lavaSplit && r.x === 1820 && r.w === 100) {
+        map.obstacles.splice(oi, 1,
+          { rect: { x: 1820, y: 0, w: 100, h: 560 } },
+          { rect: { x: 1820, y: 660, w: 100, h: 620 } });
+      } else if (cfg.lavaSplit && r.y === 1130 && r.h === 150) {
+        map.obstacles.splice(oi, 1,
+          { rect: { x: 0, y: 1130, w: 860, h: 150 } },
+          { rect: { x: 980, y: 1130, w: 940, h: 150 } });
+      } else if (r.x + r.w >= coreW - 2 && r.w <= 60 && r.x > coreW / 2) {
+        map.obstacles.splice(oi, 1);
+      } else if (r.y + r.h >= coreH - 2 && r.h <= 60 && r.y > coreH / 2) {
+        map.obstacles.splice(oi, 1);
+      }
+    }
+
+    // 3. Tường biên mới (chừa khe cổng đã dời) + vật cản của feature vành.
+    function borderRects() {
+      var rects = [
+        { rect: { x: coreW, y: 0, w: newW - coreW, h: 24 } },
+        { rect: { x: 0, y: coreH, w: 24, h: newH - coreH } }
+      ];
+      var eastGaps = [], southGaps = [];
+      (map.exits || []).forEach(function (e) {
+        if (e.rect.x + e.rect.w >= newW - 2) eastGaps.push([e.rect.y, e.rect.y + e.rect.h]);
+        if (e.rect.y + e.rect.h >= newH - 2) southGaps.push([e.rect.x, e.rect.x + e.rect.w]);
+      });
+      function splitBorder(fixed, size, gaps, horizontal) {
+        var segs = [[0, size]];
+        gaps.forEach(function (g) {
+          var next = [];
+          segs.forEach(function (s) {
+            if (g[1] <= s[0] || g[0] >= s[1]) { next.push(s); return; }
+            if (g[0] > s[0]) next.push([s[0], g[0]]);
+            if (g[1] < s[1]) next.push([g[1], s[1]]);
+          });
+          segs = next;
+        });
+        segs.forEach(function (s) {
+          if (s[1] - s[0] < 8) return;
+          rects.push(horizontal
+            ? { rect: { x: s[0], y: fixed, w: s[1] - s[0], h: 24 } }
+            : { rect: { x: fixed, y: s[0], w: 24, h: s[1] - s[0] } });
+        });
+      }
+      splitBorder(newW - 24, newH, eastGaps, false);
+      splitBorder(newH - 24, newW, southGaps, true);
+      return rects;
+    }
+    borderRects().forEach(function (b) { map.obstacles.push(b); });
+    (cfg.extraObstacles || []).forEach(function (b) { map.obstacles.push(b); });
+    (cfg.features || []).forEach(function (f) {
+      if (f.block && f.rx) map.obstacles.push({ ellipse: { cx: f.x, cy: f.y, rx: f.rx, ry: f.ry } });
+    });
+
+    // 4. Standee vành: rải tất định, tránh đường mòn/feature/điểm hái/bầy
+    // quái/tâm khu/cổng; 40% dồn gần biên ngoài tạo vành khép kín.
+    var avoidPts = [];
+    (cfg.harvest || []).forEach(function (h) { avoidPts.push([h.x, h.y]); });
+    (cfg.packs || []).forEach(function (p) { avoidPts.push([p.anchor.x, p.anchor.y]); });
+    var eastZoneRect = cfg.zoneEastRect || { x: coreW, y: 0, w: newW - coreW, h: coreH };
+    var southZoneRect = cfg.zoneSouthRect || { x: 0, y: coreH, w: newW, h: newH - coreH };
+    avoidPts.push([eastZoneRect.x + eastZoneRect.w / 2, eastZoneRect.y + eastZoneRect.h / 2]);
+    avoidPts.push([southZoneRect.x + southZoneRect.w / 2, southZoneRect.y + southZoneRect.h / 2]);
+    (map.exits || []).forEach(function (e) { avoidPts.push([e.rect.x + e.rect.w / 2, e.rect.y + e.rect.h / 2]); });
+
+    var placed = [];
+    var want = cfg.standeeCount || 36;
+    var guard = 0;
+    while (placed.length < want && guard++ < 4000) {
+      var cx, cy;
+      if (cfg.waterRim) {
+        cx = coreW + 80 + rnd() * (newW - coreW - 160);
+        cy = 90 + rnd() * 430;
+        if (cy > expandShoreY(cx) - 70) continue;
+      } else if (rnd() < 0.55) {
+        cx = coreW + 80 + rnd() * (newW - coreW - 160);
+        cy = 90 + rnd() * (coreH - 160);
+        if (rnd() < 0.4) cx = newW - 90 - rnd() * 220;
+      } else {
+        cx = 80 + rnd() * (newW - 160);
+        cy = coreH + 90 + rnd() * (newH - coreH - 170);
+        if (rnd() < 0.4) cy = newH - 90 - rnd() * 220;
+      }
+      if (distToPaths(cx, cy, cfg.paths) < (newW < 2000 ? 82 : 105)) continue;
+      var bad = false;
+      for (var fi = 0; fi < (cfg.features || []).length && !bad; fi++) {
+        var f = cfg.features[fi];
+        if (f.rx && Math.hypot((cx - f.x) / (f.rx + 70), (cy - f.y) / (f.ry + 70)) < 1) bad = true;
+        if (f.rect && cx > f.rect.x - 10 && cx < f.rect.x + f.rect.w + 10 && cy > f.rect.y - 10 && cy < f.rect.y + f.rect.h + 10) bad = true;
+      }
+      for (var ai = 0; ai < avoidPts.length && !bad; ai++) {
+        if (Math.hypot(cx - avoidPts[ai][0], cy - avoidPts[ai][1]) < 120) bad = true;
+      }
+      for (var pi = 0; pi < placed.length && !bad; pi++) {
+        if (Math.hypot(cx - placed[pi][0], cy - placed[pi][1]) < (newW < 2000 ? 88 : 110)) bad = true;
+      }
+      if (bad) continue;
+      placed.push([cx, cy]);
+      var typeKey = cfg.standeeTypes[Math.floor(rnd() * cfg.standeeTypes.length)];
+      var spec = EXPAND_ASSETS[typeKey];
+      var scale = 0.85 + rnd() * 0.45;
+      var w = Math.round(spec.w * scale);
+      var h = Math.round(w * spec.oh / spec.ow);
+      var rx = Math.max(12, w * spec.rxr);
+      map.standees.push({
+        id: 'expand_' + cfg.theme + '_' + placed.length,
+        asset: spec.asset, originalW: spec.ow, originalH: spec.oh,
+        w: w, h: h, x: Math.round(cx - w / 2), y: Math.round(cy - h), baseY: Math.round(cy),
+        ellipse: { cx: Math.round(cx), cy: Math.round(cy - spec.cyOff * scale), rx: Math.round(rx), ry: Math.max(6, Math.round(rx * 0.3)) }
+      });
+    }
+    // 5. Điểm hái / bầy quái thường / tương tác mới ở vành.
+    (cfg.harvest || []).forEach(function (h) { map.harvestNodes.push(h); });
+    (cfg.packs || []).forEach(function (p) { map.monsterPacks.push(p); });
+    (cfg.interactables || []).forEach(function (it) { map.interactables.push(it); });
+
+    // 6. Khu vực: khu vành đứng đầu (engine lấy khu khớp đầu tiên), khu
+    // toàn map cũ nới theo khổ mới.
+    (map.zones || []).forEach(function (z) {
+      if (z.rect && z.rect.x === 0 && z.rect.y === 0 && z.rect.w === coreW && z.rect.h === coreH) {
+        z.rect.w = newW; z.rect.h = newH;
+      }
+    });
+    map.zones.unshift(
+      { id: cfg.theme + '_expand_east', name: cfg.zoneEast[0], desc: cfg.zoneEast[1], rect: eastZoneRect },
+      { id: cfg.theme + '_expand_south', name: cfg.zoneSouth[0], desc: cfg.zoneSouth[1], rect: southZoneRect }
+    );
+
+    // 7. Khổ mới + dữ liệu vẽ vành cho engine/minimap.
+    map.width = newW; map.height = newH;
+    map.cols = Math.ceil(newW / GRID_SIZE);
+    map.rows = Math.ceil(newH / GRID_SIZE);
+    map.expand = {
+      coreW: coreW, coreH: coreH, theme: cfg.theme, seed: cfg.seed,
+      paths: cfg.paths, features: cfg.features || [], piers: cfg.piers || [],
+      src: cfg.src, srcLand: cfg.srcLand || null, palette: cfg.palette,
+      waterRim: !!cfg.waterRim
+    };
+
+    // 8. isWalkable: trong lõi dùng hàm gốc; dải biên + vành kiểm vật cản/
+    // standee/NPC/cổng theo khổ mới (Vịnh: nước chặn, chỉ bờ đông + cầu).
+    function inExit(x, y) {
+      var exits = map.exits || [];
+      for (var i = 0; i < exits.length; i++) {
+        var er = exits[i].rect;
+        if (x >= er.x && x <= er.x + er.w && y >= er.y && y <= er.y + er.h) return true;
+      }
+      return false;
+    }
+    function obstacleHit(x, y) {
+      for (var i = 0; i < map.obstacles.length; i++) {
+        var o = map.obstacles[i];
+        if (o.rect) {
+          if (x >= o.rect.x && x <= o.rect.x + o.rect.w && y >= o.rect.y && y <= o.rect.y + o.rect.h) return true;
+        } else if (o.ellipse) {
+          if (pointInEllipse(x, y, o.ellipse)) return true;
+        } else if (o.r) {
+          var dx = x - o.x, dy = y - o.y;
+          if (dx * dx + dy * dy <= o.r * o.r) return true;
+        }
+      }
+      return false;
+    }
+    function standeeHit(x, y) {
+      var list = map.standees || [];
+      for (var i = 0; i < list.length; i++) {
+        var s = list[i];
+        if (s.baseRect) {
+          if (x >= s.baseRect.x && x <= s.baseRect.x + s.baseRect.w && y >= s.baseRect.y && y <= s.baseRect.y + s.baseRect.h) return true;
+        } else if (s.ellipse) {
+          if (pointInEllipse(x, y, s.ellipse)) return true;
+        } else if (s.trunk) {
+          var dx = x - s.trunk.x, dy = y - s.trunk.y;
+          if (dx * dx + dy * dy <= s.trunk.r * s.trunk.r) return true;
+        }
+      }
+      var npcs = map.npcs || [];
+      for (var n = 0; n < npcs.length; n++) {
+        var npc = npcs[n];
+        if (typeof npc.feetX === 'number' && npc.collisionRadius) {
+          var ndx = x - npc.feetX, ndy = y - npc.feetY;
+          if (ndx * ndx + ndy * ndy <= npc.collisionRadius * npc.collisionRadius) return true;
+        }
+      }
+      return false;
+    }
+    map.isWalkable = function (x, y) {
+      // Cầu gỗ mới của Vịnh chồng một đoạn vào lõi (nối cầu/sàn cũ): đoạn
+      // chồng vẫn đi được dù hàm gốc coi là mặt nước.
+      if (cfg.waterRim && !obstacleHit(x, y) && !standeeHit(x, y)) {
+        var piers0 = cfg.piers || [];
+        for (var p0 = 0; p0 < piers0.length; p0++) {
+          var pr0 = piers0[p0].rect;
+          if (x >= pr0.x && x <= pr0.x + pr0.w && y >= pr0.y && y <= pr0.y + pr0.h) return true;
+        }
+      }
+      if (x >= 10 && x <= coreW - 20 && y >= 10 && y <= coreH - 20) return origWalk(x, y);
+      if (x < 10 || x > newW - 10 || y < 10 || y > newH - 10) return inExit(x, y);
+      if (inExit(x, y)) return true;
+      if (obstacleHit(x, y) || standeeHit(x, y)) return false;
+      if (cfg.waterRim) {
+        var piers = cfg.piers || [];
+        for (var i = 0; i < piers.length; i++) {
+          var pr = piers[i].rect;
+          if (x >= pr.x && x <= pr.x + pr.w && y >= pr.y && y <= pr.y + pr.h) return true;
+        }
+        // Bờ đất đông bắc nối tiếp bờ lõi; còn lại là mặt vịnh.
+        if (x > coreW - 40 && y <= expandShoreY(x) - 8) return true;
+        return false;
+      }
+      return true;
+    };
+
+    // 9. Lưới va chạm: sao nguyên ô lõi (giữ cả ô đã ép đi được), dải biên
+    // + vành tính theo isWalkable mới, ép điểm đứng quan trọng.
+    var cols = map.cols, rows = map.rows;
+    var grid = [];
+    for (var rI = 0; rI < rows; rI++) {
+      var row = [];
+      for (var cI = 0; cI < cols; cI++) {
+        var cx = cI * GRID_SIZE + GRID_SIZE / 2;
+        var cy = rI * GRID_SIZE + GRID_SIZE / 2;
+        if (origGrid && cx < coreW - 140 && cy < coreH - 140 && origGrid[rI] && typeof origGrid[rI][cI] !== 'undefined') {
+          row.push(origGrid[rI][cI]);
+        } else {
+          row.push(map.isWalkable(cx, cy) ? 0 : 1);
+        }
+      }
+      grid.push(row);
+    }
+    map.collisionGrid = grid;
+    if (map.spawn) forceWalkable(grid, map.spawn.x, map.spawn.y);
+    (map.exits || []).forEach(function (e) { if (e.target) forceWalkable(grid, e.target.x, e.target.y); });
+    (map.npcs || []).forEach(function (n) {
+      if (n.standTile) forceWalkable(grid, n.standTile.x, n.standTile.y);
+      else if (typeof n.feetX === 'number') forceWalkable(grid, n.feetX, n.feetY);
+    });
+    (map.harvestNodes || []).forEach(function (h) { forceWalkable(grid, h.x, h.y); });
+    (map.monsterPacks || []).forEach(function (p) { forceWalkable(grid, p.anchor.x, p.anchor.y); });
+    (cfg.interactables || []).forEach(function (it) { forceWalkable(grid, it.x, it.y); });
+  }
+
+  EXPAND_CONFIGS.forEach(expandOneMap);
+
+
   var ALL_MAPS = {
     'bi-canh-vo-han': MAP_BI_CANH_VO_HAN,
     'mieu_hoang': MAP_MIEU_HOANG,
@@ -3726,6 +4561,7 @@
     'hoang-mac': MAP_HOANG_MAC,
     'kiem-trung': MAP_KIEM_TRUNG,
     'tay-luong': MAP_TAY_LUONG,
+    'vinh-ngu-dinh': MAP_VINH_NGU_DINH,
     'dinh-tien-mon': MAP_DINH_TIEN_MON
   };
 
@@ -3870,6 +4706,7 @@
       if (id === 'mo_lua' || id === 'mo-lua') return MAP_MO_LUA;
       if (id === 'hoang_mac' || id === 'hoang-mac') return MAP_HOANG_MAC;
       if (id === 'kiem_trung' || id === 'kiem-trung') return MAP_KIEM_TRUNG;
+      if (id === 'vinh_ngu_dinh' || id === 'vinh-ngu-dinh') return MAP_VINH_NGU_DINH;
       return MAP_MIEU_HOANG;
     }
   });
