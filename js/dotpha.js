@@ -230,19 +230,19 @@
       case 'linh-chi-sau-nui':
         return {
           stepId: 'dotpha_src_linh_chi_sn', stage: 4, mapId: 'son-coc', kind: 'point',
-          x: 980, y: 380, title: 'Đột Phá Trúc Cơ — Linh Chi Sau Núi',
+          x: 1364, y: 636, title: 'Đột Phá Trúc Cơ — Linh Chi Sau Núi',
           desc: 'Tới điểm hái Linh Chi Sau Núi ở Sơn Cốc để thu thập. Hái nó ở giai đoạn chương 8 sẽ gặp toán phục kích Huyết Bạc Cung.'
         };
       case 'yeu-dan-cap-1':
         return {
           stepId: 'dotpha_src_yeu_dan', stage: 4, mapId: 'son-coc', kind: 'point',
-          x: 980, y: 380, title: 'Đột Phá Trúc Cơ — Yêu Đan cấp 1',
+          x: 1364, y: 636, title: 'Đột Phá Trúc Cơ — Yêu Đan cấp 1',
           desc: 'Hái Linh Chi Sau Núi ở Sơn Cốc rồi diệt cả toán phục kích Huyết Bạc Cung (3 thích khách) — rơi CHẮC CHẮN 1 Yêu Đan cấp 1.'
         };
       case 'thanh-tam-thao':
         return {
           stepId: 'dotpha_src_thanh_tam', stage: 4, mapId: 'son-coc', kind: 'point',
-          x: 700, y: 660, title: 'Đột Phá Trúc Cơ — Thanh Tâm Thảo',
+          x: 1084, y: 916, title: 'Đột Phá Trúc Cơ — Thanh Tâm Thảo',
           desc: 'Tới các điểm hái Thanh Tâm Thảo ở Sơn Cốc để thu thập đủ 3 cây.'
         };
       default:

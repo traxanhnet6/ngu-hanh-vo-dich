@@ -162,7 +162,7 @@
     {
       id: 'q_moc_linhchi', name: 'Hái Linh Chi Rừng', elem: 'moc',
       itemId: 'linh-chi-rung', need: 3, minRank: 0,
-      mapId: 'son-coc', zoneName: 'Sơn Cốc', kind: 'point', x: 200, y: 600,
+      mapId: 'son-coc', zoneName: 'Sơn Cốc', kind: 'point', x: 584, y: 856,
       rewardLT: 45, rewardDanElem: 'moc',
       desc: 'Lên Sơn Cốc hái Linh Chi Rừng — nguyên liệu chính luyện Mộc Linh Đan.'
     },

@@ -379,7 +379,7 @@
       prereq: { minRank: 0 },
       giver: { mapId: 'tong-mon', kind: 'board', boardId: 'board_danphong' },
       turnIn: { mapId: 'tong-mon', kind: 'npc', npcId: 'npc_chapsu' },
-      target: { mapId: 'son-coc', kind: 'point', x: 200, y: 600, title: 'Hái Linh Chi Rừng' },
+      target: { mapId: 'son-coc', kind: 'point', x: 584, y: 856, title: 'Hái Linh Chi Rừng' },
       objectives: [{ id: 'collect_linh_chi', kind: 'collect_item', itemId: 'linh-chi-rung', needed: 3 }],
       rewards: { linhThach: 45, items: [{ itemId: 'moc-linh-dan', count: 1 }] },
       repeatable: true

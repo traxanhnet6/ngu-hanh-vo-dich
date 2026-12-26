@@ -98,7 +98,7 @@
   // Nguồn THẬT của từng nguyên liệu đột phá (đích dẫn đường + kiểm tiền đề).
   var MAT_SOURCES = {
     'la-thanh-tuy': { kind: 'point', mapId: 'tong-mon', x: 560, y: 390, label: 'luống dược ở Tông Môn — hoặc săn Thảo Tinh ở Rừng Độc (rơi 70%)' },
-    'linh-chi-rung': { kind: 'point', mapId: 'son-coc', x: 200, y: 600, label: 'điểm hái Linh Chi ở Sơn Cốc — hoặc hạ Cổ Thụ Yêu tinh anh ở Rừng Độc (rơi 50%)' },
+    'linh-chi-rung': { kind: 'point', mapId: 'son-coc', x: 584, y: 856, label: 'điểm hái Linh Chi ở Sơn Cốc — hoặc hạ Cổ Thụ Yêu tinh anh ở Rừng Độc (rơi 50%)' },
     'to-nhen-xanh': { kind: 'monster', speciesId: 'nhen_xanh', mapId: 'rung-doc', label: 'Nhện Rừng Xanh ở Rừng Độc (rơi 60%)' },
     'tu-khi-tan': { kind: 'point', mapId: 'tong-mon', x: 850, y: 560, label: 'Lò Đan của Đan Phòng ở Tông Môn (luyện từ 2 Lá Thanh Tụy + 1 Băng Tinh)' },
     'ngung-khi-dan': { kind: 'point', mapId: 'tong-mon', x: 850, y: 560, label: 'Lò Đan của Đan Phòng ở Tông Môn (luyện từ 2 Hỏa Tinh Thổ + 1 Băng Tinh)' },
