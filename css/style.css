@@ -2533,12 +2533,92 @@ body.photo-mode #toast-container { visibility: hidden; }
 /* ===== Đợt K2: Sổ Chiêu trong Bảng Nhân Vật + đĩa hệ cho chiêu mới ===== */
 .skill-book-wrap { margin-top: 14px; }
 
-/* Đợt PENDING (OUTFITSWAP §2.2): mục đổi trang phục trong bảng nhân vật. */
+/* Đợt PENDING (OUTFITSWAP §2.2): mục đổi trang phục trong bảng nhân vật.
+   Đợt OUTFIT-IMG 27/12/2026: hình toàn thân thật + khung chọn riêng,
+   bỏ nút chữ F01–M10 (Bui phán là hình văn bản). */
 .outfit-swap-wrap { margin-top: 14px; }
-.outfit-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
-.outfit-list .btn.active { border-color: #ffd978; box-shadow: 0 0 0 1px #ffd978, 0 0 8px rgba(255, 217, 120, 0.45); }
-.outfit-group-label { width: 100%; font-size: 12px; color: #e9d9a8; margin: 8px 0 2px; }
+.outfit-list { margin-top: 6px; }
+.outfit-group-label { width: 100%; font-size: 13px; font-weight: bold; color: #e9d9a8; margin: 10px 0 6px; }
 .outfit-group-label:first-child { margin-top: 0; }
+.outfit-current {
+  display: flex; align-items: center; gap: 14px;
+  padding: 10px 12px; border: 1.5px solid #b09a6a; border-radius: 10px;
+  background: linear-gradient(180deg, #f7f0dd, #efe3c2);
+}
+.outfit-current img { width: 72px; height: 90px; object-fit: contain; display: block; }
+.outfit-current-meta { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.outfit-current-meta b { color: #5d4a1f; font-size: 14px; }
+.outfit-picker-overlay { z-index: 120; }
+.outfit-picker-box {
+  width: min(430px, 94vw); max-height: 94dvh; overflow-y: auto;
+  display: flex; flex-direction: column; align-items: stretch;
+}
+.outfit-picker-current { font-size: 13px; color: #e9d9a8; margin-bottom: 8px; text-align: center; }
+.outfit-wheel-tabs { display: flex; justify-content: center; gap: 6px; margin-bottom: 6px; }
+.outfit-wheel-tab {
+  min-height: 36px; padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  border: 1.5px solid #b09a6a; background: rgba(247, 240, 221, 0.12);
+  color: #e9d9a8; font-family: inherit; font-size: 13px; font-weight: bold;
+}
+.outfit-wheel-tab.active { background: #f7f0dd; color: #5d4a1f; border-color: #ffd978; }
+.outfit-wheel-stage {
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 4px 0 0;
+}
+.outfit-wheel-preview {
+  width: min(200px, 56vw); height: min(232px, 32dvh); min-height: 180px;
+  display: flex; align-items: flex-end; justify-content: center;
+  border: 1.5px solid rgba(176, 154, 106, 0.75); border-radius: 14px;
+  background: radial-gradient(ellipse at 50% 88%, rgba(255, 217, 120, 0.28), rgba(247, 240, 221, 0.08) 62%);
+  overflow: hidden;
+}
+.outfit-wheel-preview img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.outfit-wheel-arrow {
+  flex: 0 0 40px; width: 40px; height: 56px; border-radius: 12px; cursor: pointer;
+  border: 1.5px solid #b09a6a; background: rgba(247, 240, 221, 0.14);
+  color: #ffd978; font-size: 30px; line-height: 1; font-family: inherit;
+}
+.outfit-wheel-arrow:disabled { opacity: 0.3; cursor: default; }
+.outfit-wheel-name {
+  margin-top: 7px; text-align: center; color: #f7f0dd;
+  font-size: 16px; font-weight: bold; line-height: 1.25;
+}
+.outfit-wheel-count { text-align: center; color: #cbbd8f; font-size: 12px; margin: 2px 0 7px; }
+.outfit-wheel {
+  display: flex; gap: 8px; overflow-x: auto; overflow-y: hidden;
+  scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+  touch-action: pan-x; overscroll-behavior-x: contain;
+  padding: 4px calc(50% - 38px) 8px; scrollbar-width: none; outline: none;
+}
+.outfit-wheel::-webkit-scrollbar { display: none; }
+.outfit-wheel-card {
+  flex: 0 0 76px; width: 76px; scroll-snap-align: center;
+  display: flex; flex-direction: column; align-items: stretch;
+  padding: 4px 3px 3px; border: 1.5px solid rgba(176, 154, 106, 0.65);
+  border-radius: 10px; background: #f7f0dd; cursor: pointer;
+  font-family: inherit; opacity: 0.58; transform: scale(0.92);
+  transition: opacity 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
+}
+.outfit-wheel-card img {
+  width: 100%; height: 82px; object-fit: contain; display: block; pointer-events: none;
+}
+.outfit-wheel-cap {
+  display: block; text-align: center; font-size: 10px; line-height: 1.2;
+  color: #6d5522; margin-top: 2px; pointer-events: none;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.outfit-wheel-card.selected {
+  opacity: 1; transform: scale(1); border: 2px solid #ffd978;
+  box-shadow: 0 0 0 1px rgba(255, 217, 120, 0.65), 0 3px 10px rgba(0, 0, 0, 0.35);
+}
+.outfit-wheel-card.equipped { border-color: #c0392b; }
+.outfit-wheel-card.equipped .outfit-wheel-cap { color: #c0392b; font-weight: bold; }
+.outfit-wheel-equip { align-self: center; min-width: 170px; min-height: 44px; margin: 2px 0 7px; }
+.outfit-wheel-equip:disabled { opacity: 0.55; cursor: default; }
+@media (max-height: 700px) {
+  .outfit-wheel-preview { height: 205px; min-height: 170px; }
+  .outfit-wheel-card img { height: 68px; }
+}
 .sb-group { margin-bottom: 10px; }
 .sb-group-title {
   font-weight: 700; color: #f3d74e; margin: 8px 0 6px;

@@ -3587,50 +3587,250 @@
     if (typeof CO.isReady !== 'function') return false;
     return !(CO.isReady(code, 'idle') && CO.isReady(code, 'walk'));
   }
+  // Đợt OUTFIT-IMG 27/12/2026 (Bui: "Đây là hình văn bản không phải
+  // hình trang phục" + "Khung chọn riêng"): trang phục hiện bằng HÌNH
+  // toàn thân thật trong khung chọn riêng, không còn nút chữ F01–M10.
+  // Đợt OUTFIT-WHEEL 27/12/2026 (Bui: "Thiết kế dạng cuộn chọn cho
+  // gọn"): một hình lớn ở giữa + dải hình nhỏ cuộn ngang snap vào
+  // tâm; cuộn chỉ xem trước, bấm "Mặc bộ này" mới đổi thật.
+  var outfitWheelFilter = 'all';
+  var outfitWheelSelected = null;
+  var outfitWheelScrollRaf = 0;
+  function outfitImageUrl(id) {
+    if (id === 'hanhan-live') return 'assets/portraits/hanhan-live.png';
+    if (typeof window !== 'undefined' && window.GamePortraits &&
+        window.GamePortraits.portraitUrl) return window.GamePortraits.portraitUrl(id);
+    return 'assets/portraits/' + id + '.png';
+  }
+  function outfitDesc(id) {
+    if (id === 'hanhan-live') return 'Hà Nhân — bộ gốc';
+    if (typeof window !== 'undefined' && window.GamePortraits &&
+        window.GamePortraits.getPortrait) {
+      var e = window.GamePortraits.getPortrait(id);
+      if (e && e.desc) return e.desc;
+    }
+    return id;
+  }
+  function ensureOutfitPicker() {
+    var picker = document.getElementById('outfit-picker');
+    if (picker) return picker;
+    picker = document.createElement('div');
+    picker.id = 'outfit-picker';
+    picker.className = 'modal-overlay outfit-picker-overlay hidden';
+    picker.setAttribute('role', 'dialog');
+    picker.setAttribute('aria-label', 'Chọn Trang Phục');
+    picker.innerHTML =
+      '<div class="panel modal-box outfit-picker-box">' +
+        '<div class="modal-header">' +
+          '<h2 class="modal-title">CHỌN TRANG PHỤC</h2>' +
+          '<button id="close-outfit-picker" class="btn-close" type="button" aria-label="Đóng">×</button>' +
+        '</div>' +
+        '<div class="outfit-picker-current"></div>' +
+        '<div class="outfit-wheel-tabs" role="tablist" aria-label="Nhóm trang phục"></div>' +
+        '<div class="outfit-wheel-stage">' +
+          '<button class="outfit-wheel-arrow outfit-wheel-prev" type="button" aria-label="Bộ trước">‹</button>' +
+          '<div class="outfit-wheel-preview"><img alt="" draggable="false"></div>' +
+          '<button class="outfit-wheel-arrow outfit-wheel-next" type="button" aria-label="Bộ sau">›</button>' +
+        '</div>' +
+        '<div class="outfit-wheel-name"></div>' +
+        '<div class="outfit-wheel-count"></div>' +
+        '<div class="outfit-wheel" tabindex="0" aria-label="Cuộn ngang để chọn trang phục"></div>' +
+        '<button class="btn wood outfit-wheel-equip" type="button">Mặc bộ này</button>' +
+        '<div class="pillar-note">Vuốt ngang để xem, bấm Mặc để đổi hình.</div>' +
+      '</div>';
+    document.body.appendChild(picker);
+    picker.querySelector('#close-outfit-picker').addEventListener('click', function () {
+      picker.classList.add('hidden');
+    });
+    picker.addEventListener('click', function (ev) {
+      if (ev.target === picker) picker.classList.add('hidden');
+    });
+    return picker;
+  }
   function renderOutfitList() {
     var listEl = document.getElementById('char-panel-outfit-list');
     var nameEl = document.getElementById('char-panel-outfit-name');
     if (!listEl || !player || !stateAPI) return;
     var cat = (typeof stateAPI.getOutfitCatalog === 'function') ? stateAPI.getOutfitCatalog() : [];
     var current = (player && player.outfit) ? player.outfit : 'hanhan-live';
-    var curDef = null;
-    cat.forEach(function (o) { if (o.id === current) curDef = o; });
     var loading = isOutfitLoading(current) && (Date.now() - lastOutfitPickAt < 20000);
-    if (nameEl) nameEl.textContent = (curDef ? curDef.name : current) + (loading ? ' (đang nạp…)' : '');
+    if (nameEl) nameEl.textContent = outfitDesc(current) + (loading ? ' (đang nạp…)' : '');
+
+    // Trong Bảng Nhân Vật chỉ còn hình bộ đang mặc + nút mở khung riêng.
     listEl.innerHTML = '';
-    var groups = [
-      { label: 'Bộ gốc', test: function (o) { return o.id === 'hanhan-live'; } },
-      { label: 'Nữ', test: function (o) { return o.id.charAt(0) === 'F'; } },
-      { label: 'Nam', test: function (o) { return o.id.charAt(0) === 'M'; } }
-    ];
-    groups.forEach(function (g) {
-      var items = cat.filter(function (o) { return o.owned && g.test(o); });
-      if (!items.length) return;
-      var lab = document.createElement('div');
-      lab.className = 'outfit-group-label';
-      lab.textContent = g.label;
-      listEl.appendChild(lab);
-      items.forEach(function (o) {
-        var btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'btn wood small' + (o.id === current ? ' active' : '');
-        btn.textContent = o.name + (o.id === current ? ' (đang mặc)' : '');
-        btn.addEventListener('click', function () {
-          if (o.id === current) return;
-          var ok = false;
-          try { ok = (typeof stateAPI.setPlayerOutfit === 'function') ? stateAPI.setPlayerOutfit(player, o.id) : false; } catch (e) { ok = false; }
-          if (!ok) { if (typeof showToast === 'function') { try { showToast('Không đổi được trang phục này.'); } catch (e2) {} } return; }
-          lastOutfitPickAt = Date.now();
-          if (window.CostumeOutfits && typeof window.CostumeOutfits.ensureCode === 'function') {
-            try { window.CostumeOutfits.ensureCode(o.id); } catch (e) {}
-          }
-          try { if (typeof stateAPI.savePlayer === 'function') stateAPI.savePlayer(player); } catch (e) {}
-          renderOutfitList();
-          pollOutfitReady(o.id);
-        });
-        listEl.appendChild(btn);
-      });
+    var cur = document.createElement('div');
+    cur.className = 'outfit-current';
+    var curImg = document.createElement('img');
+    curImg.src = outfitImageUrl(current);
+    curImg.alt = outfitDesc(current);
+    curImg.draggable = false;
+    var curMeta = document.createElement('div');
+    curMeta.className = 'outfit-current-meta';
+    var curName = document.createElement('b');
+    curName.textContent = outfitDesc(current);
+    var openBtn = document.createElement('button');
+    openBtn.type = 'button';
+    openBtn.className = 'btn wood outfit-open-btn';
+    openBtn.textContent = 'Chọn Trang Phục';
+    openBtn.addEventListener('click', function () {
+      outfitWheelSelected = current;
+      ensureOutfitPicker().classList.remove('hidden');
+      renderOutfitList();
     });
+    curMeta.appendChild(curName);
+    curMeta.appendChild(openBtn);
+    cur.appendChild(curImg);
+    cur.appendChild(curMeta);
+    listEl.appendChild(cur);
+
+    // Khung chọn riêng dạng cuộn: hình lớn giữa + dải cuộn ngang.
+    var picker = ensureOutfitPicker();
+    var curLine = picker.querySelector('.outfit-picker-current');
+    if (curLine) curLine.textContent = 'Đang mặc: ' + outfitDesc(current) + (loading ? ' (đang nạp…)' : '');
+
+    var owned = cat.filter(function (o) { return o.owned; });
+    var filters = [
+      { id: 'all', label: 'Tất cả', test: function () { return true; } },
+      { id: 'base', label: 'Bộ gốc', test: function (o) { return o.id === 'hanhan-live'; } },
+      { id: 'female', label: 'Nữ', test: function (o) { return o.id.charAt(0) === 'F'; } },
+      { id: 'male', label: 'Nam', test: function (o) { return o.id.charAt(0) === 'M'; } }
+    ];
+    var activeFilter = filters.filter(function (f) { return f.id === outfitWheelFilter; })[0] || filters[0];
+    var items = owned.filter(activeFilter.test);
+    if (!items.length) { items = owned; activeFilter = filters[0]; outfitWheelFilter = 'all'; }
+    if (!outfitWheelSelected || !items.some(function (o) { return o.id === outfitWheelSelected; })) {
+      outfitWheelSelected = items.some(function (o) { return o.id === current; }) ? current : items[0].id;
+    }
+
+    var tabs = picker.querySelector('.outfit-wheel-tabs');
+    tabs.innerHTML = '';
+    filters.forEach(function (f) {
+      var tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = 'outfit-wheel-tab' + (f.id === activeFilter.id ? ' active' : '');
+      tab.textContent = f.label;
+      tab.setAttribute('role', 'tab');
+      tab.setAttribute('aria-selected', f.id === activeFilter.id ? 'true' : 'false');
+      tab.addEventListener('click', function () {
+        outfitWheelFilter = f.id;
+        outfitWheelSelected = null;
+        renderOutfitList();
+      });
+      tabs.appendChild(tab);
+    });
+
+    var wheel = picker.querySelector('.outfit-wheel');
+    wheel.innerHTML = '';
+    items.forEach(function (o) {
+      var card = document.createElement('button');
+      card.type = 'button';
+      card.className = 'outfit-wheel-card' +
+        (o.id === outfitWheelSelected ? ' selected' : '') +
+        (o.id === current ? ' equipped' : '');
+      card.setAttribute('data-outfit', o.id);
+      card.setAttribute('aria-label', outfitDesc(o.id));
+      card.title = outfitDesc(o.id);
+      var img = document.createElement('img');
+      img.src = outfitImageUrl(o.id);
+      img.alt = outfitDesc(o.id);
+      img.loading = 'lazy';
+      img.draggable = false;
+      var cap = document.createElement('span');
+      cap.className = 'outfit-wheel-cap';
+      cap.textContent = o.id === current ? 'Đang mặc' : outfitDesc(o.id);
+      card.appendChild(img);
+      card.appendChild(cap);
+      card.addEventListener('click', function () { selectOutfitWheel(o.id, true); });
+      wheel.appendChild(card);
+    });
+
+    function selectedIndex() {
+      for (var i = 0; i < items.length; i++) if (items[i].id === outfitWheelSelected) return i;
+      return 0;
+    }
+    function paintOutfitWheel() {
+      var idx = selectedIndex();
+      var sel = items[idx];
+      if (!sel) return;
+      var preview = picker.querySelector('.outfit-wheel-preview img');
+      if (preview.getAttribute('src') !== outfitImageUrl(sel.id)) preview.src = outfitImageUrl(sel.id);
+      preview.alt = outfitDesc(sel.id);
+      picker.querySelector('.outfit-wheel-name').textContent = outfitDesc(sel.id);
+      picker.querySelector('.outfit-wheel-count').textContent =
+        (idx + 1) + ' / ' + items.length + (sel.id === current ? ' · đang mặc' : '');
+      var equip = picker.querySelector('.outfit-wheel-equip');
+      equip.textContent = sel.id === current ? 'Đang mặc bộ này' : 'Mặc bộ này';
+      equip.disabled = sel.id === current;
+      wheel.querySelectorAll('.outfit-wheel-card').forEach(function (card) {
+        card.classList.toggle('selected', card.getAttribute('data-outfit') === sel.id);
+      });
+      picker.querySelector('.outfit-wheel-prev').disabled = idx <= 0;
+      picker.querySelector('.outfit-wheel-next').disabled = idx >= items.length - 1;
+    }
+    function centerOutfitWheel(smooth) {
+      var card = wheel.querySelector('[data-outfit="' + outfitWheelSelected + '"]');
+      if (!card) return;
+      var wheelRect = wheel.getBoundingClientRect();
+      var cardRect = card.getBoundingClientRect();
+      var left = wheel.scrollLeft + (cardRect.left - wheelRect.left) -
+        (wheel.clientWidth - card.offsetWidth) / 2;
+      if (wheel.scrollTo) wheel.scrollTo({ left: left, behavior: smooth ? 'smooth' : 'auto' });
+      else wheel.scrollLeft = left;
+    }
+    function selectOutfitWheel(id, center) {
+      if (!items.some(function (o) { return o.id === id; })) return;
+      outfitWheelSelected = id;
+      paintOutfitWheel();
+      if (center) centerOutfitWheel(true);
+    }
+    function stepOutfitWheel(delta) {
+      var idx = Math.max(0, Math.min(items.length - 1, selectedIndex() + delta));
+      selectOutfitWheel(items[idx].id, true);
+    }
+
+    picker.querySelector('.outfit-wheel-prev').onclick = function () { stepOutfitWheel(-1); };
+    picker.querySelector('.outfit-wheel-next').onclick = function () { stepOutfitWheel(1); };
+    wheel.onkeydown = function (ev) {
+      if (ev.key === 'ArrowLeft') { ev.preventDefault(); stepOutfitWheel(-1); }
+      if (ev.key === 'ArrowRight') { ev.preventDefault(); stepOutfitWheel(1); }
+    };
+    wheel.onscroll = function () {
+      if (outfitWheelScrollRaf) return;
+      outfitWheelScrollRaf = requestAnimationFrame(function () {
+        outfitWheelScrollRaf = 0;
+        var wheelRect = wheel.getBoundingClientRect();
+        var center = wheelRect.left + wheelRect.width / 2;
+        var best = null, bestDist = Infinity;
+        wheel.querySelectorAll('.outfit-wheel-card').forEach(function (card) {
+          var rect = card.getBoundingClientRect();
+          var dist = Math.abs((rect.left + rect.width / 2) - center);
+          if (dist < bestDist) { bestDist = dist; best = card; }
+        });
+        if (best && best.getAttribute('data-outfit') !== outfitWheelSelected) {
+          outfitWheelSelected = best.getAttribute('data-outfit');
+          paintOutfitWheel();
+        }
+      });
+    };
+    picker.querySelector('.outfit-wheel-equip').onclick = function () {
+      var id = outfitWheelSelected;
+      if (!id || id === current) return;
+      var ok = false;
+      try { ok = (typeof stateAPI.setPlayerOutfit === 'function') ? stateAPI.setPlayerOutfit(player, id) : false; } catch (e) { ok = false; }
+      if (!ok) { if (typeof showToast === 'function') { try { showToast('Không đổi được trang phục này.'); } catch (e2) {} } return; }
+      lastOutfitPickAt = Date.now();
+      if (window.CostumeOutfits && typeof window.CostumeOutfits.ensureCode === 'function') {
+        try { window.CostumeOutfits.ensureCode(id); } catch (e) {}
+      }
+      try { if (typeof stateAPI.savePlayer === 'function') stateAPI.savePlayer(player); } catch (e) {}
+      if (typeof refreshHUD === 'function') { try { refreshHUD(); } catch (e) {} }
+      renderOutfitList();
+      pollOutfitReady(id);
+    };
+
+    paintOutfitWheel();
+    // Căn thẻ đang chọn vào tâm sau khi khung hiện (lúc ẩn clientWidth=0).
+    requestAnimationFrame(function () { centerOutfitWheel(false); });
   }
   // Sau khi chọn mã đồng phục: chờ atlas nạp đủ rồi vẽ lại dấu "đang mặc"
   // (tới lúc đó engine vẫn vẽ Hà Nhân — không chặn người chơi).
