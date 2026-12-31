@@ -536,6 +536,15 @@
       iconRow: 4,
       desc: 'Khối đá vân vàng lấy từ địa tâm hoang mạc, nặng trĩu linh khí hệ Thổ.'
     },
+    'ngu-hanh-than-an': {
+      id: 'ngu-hanh-than-an',
+      name: 'Ngũ Hành Thần Ấn',
+      type: 'material',
+      stackable: true,
+      iconCol: 5,
+      iconRow: 4,
+      desc: 'Ấn ngọc năm màu trấn giữ Bí Cảnh Ngũ Hành, chỉ Ngũ Hành Thần Quân mới giữ được nó.'
+    },
     'bang-tinh': {
       id: 'bang-tinh',
       name: 'Băng Tinh',
@@ -1717,6 +1726,53 @@
         { id: 'la-thanh-tuy', chance: 1.0, min: 1, max: 1, isMaterial: true },
         { id: 'linh-chi-rung', chance: 0.25, min: 1, max: 1, isMaterial: true }
       ]
+    },
+    ngu_hanh_linh: {
+      id: 'ngu_hanh_linh', name: 'Ngũ Hành Linh', element: 'tho', majorPath: 'THO',
+      hp: 1150, damage: 54, armor: 10, speed: 118,
+      aggroRange: 210, attackRange: 50, attackCd: 1.15, leashDistance: 420,
+      tuViAmount: 28, isElite: false, isBoss: false, respawnTime: 90,
+      sheetAsset: 'assets/chars/kiemlinh-sheet.png',
+      cellW: 80, cellH: 80, feetOffsetX: 40, feetOffsetY: 66, drawScale: 1.25,
+      dropTable: [
+        { id: 'hon-kiem-nho', chance: 0.45, min: 1, max: 1, isMaterial: true },
+        { id: 'linh-chi-rung', chance: 0.30, min: 1, max: 1, isMaterial: true },
+        { id: 'linh-thach', chance: 0.65, min: 4, max: 9, isCurrency: true },
+        { gearPool: BETTER_GEAR_POOL, chance: 0.10, isGear: true }
+      ]
+    },
+    thai_cuc_thu: {
+      id: 'thai_cuc_thu', name: 'Thái Cực Thủ Vệ', element: 'kim', majorPath: 'KIM',
+      hp: 9500, damage: 68, armor: 24, speed: 62,
+      aggroRange: 320, attackRange: 86, attackCd: 1.55, leashDistance: 950,
+      tuViAmount: 220, isElite: true, isBoss: false, respawnTime: 900,
+      sheetAsset: 'assets/chars/thietgiap-sheet.png',
+      cellW: 128, cellH: 96, feetOffsetX: 64, feetOffsetY: 82, drawScale: 1.2,
+      dropTable: [
+        { id: 'loi-huyen-thiet', chance: 1.0, min: 1, max: 1, isMaterial: true },
+        { id: 'linh-chi-ngan-nam', chance: 0.20, min: 1, max: 1, isMaterial: true },
+        { id: 'linh-thach', chance: 1.0, min: 30, max: 48, isCurrency: true },
+        { gearPool: BETTER_GEAR_POOL, chance: 0.50, isGear: true }
+      ]
+    },
+    boss_ngu_hanh_than_quan: {
+      id: 'boss_ngu_hanh_than_quan', name: 'Ngũ Hành Thần Quân', element: 'hoa',
+      hp: 28000, damage: 78, armor: 28, speed: 58,
+      aggroRange: 270, attackRange: 104, attackCd: 1.55,
+      tuViAmount: 450, isElite: true, isBoss: true, respawnTime: 14400,
+      sheetAsset: 'assets/chars/boss-tankiem-sheet.png',
+      skillAsset: 'assets/chars/boss-tankiem-skill-sheet.png',
+      cellW: 280, cellH: 300, feetOffsetX: 140, feetOffsetY: 244, drawScale: 1.15,
+      dropTable: [
+        { id: 'ngu-hanh-than-an', chance: 1.0, min: 1, max: 1, isMaterial: true },
+        { id: 'nguyen-tinh-kim', chance: 1.0, min: 1, max: 1, isMaterial: true },
+        { id: 'linh-chi-ngan-nam', chance: 0.25, min: 1, max: 1, isMaterial: true },
+        { id: 'linh-thach', chance: 1.0, min: 400, max: 700, isCurrency: true }
+      ],
+      bossSkill: {
+        interval: 9.0, telegraphRadius: 195, telegraphDuration: 1.5,
+        damage: 58, center: 'self', lowHpOnly: true, lowHpThreshold: 0.5, firstDelay: 4.0
+      }
     }
   };
 

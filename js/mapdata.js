@@ -3914,6 +3914,119 @@
   // HỆ THỐNG QUẢN LÝ BẢN ĐỒ TOÀN CỤC
   // ============================================================
 
+  // ============================================================
+  // MAP 11: BÍ CẢNH NGŨ HÀNH (1920 x 1280) — chương Kim Đan
+  // Năm vùng ngũ hành quanh đài Thái Cực: Mộc tây-bắc, Thủy bắc,
+  // Hỏa đông-bắc, Kim tây-nam, Thổ đông-nam; hồ linh tuyền bao đài.
+  // Vào bằng Đài Truyền Tống, cần Kim Đan Sơ Kỳ (rank 14).
+  // ============================================================
+
+  var SPAWN_BI_CANH = { x: 960, y: 1150 };
+
+  var EXITS_BI_CANH = [
+    {
+      id: 'exit_to_teleport',
+      name: 'Đài Truyền Tống',
+      rect: { x: 880, y: 1235, w: 160, h: 45 },
+      chipLabel: null,
+      target: { x: 960, y: 1257 },
+      targetMap: 'dai-truyen-tong',
+      targetSpawn: { x: 480, y: 560 }
+    }
+  ];
+
+  var ZONES_BI_CANH = [
+    { id: 'bi_canh_moc', name: 'Vùng Mộc — Ngọc Lâm', desc: 'Cỏ ngọc và tinh thể xanh, linh khí Mộc dày đặc.', rect: { x: 0, y: 0, w: 700, h: 560 } },
+    { id: 'bi_canh_thuy', name: 'Vùng Thủy — Linh Tuyền', desc: 'Nước linh tuyền trong veo chảy quanh đài Thái Cực.', rect: { x: 700, y: 0, w: 560, h: 360 } },
+    { id: 'bi_canh_hoa', name: 'Vùng Hỏa — Xích Nham', desc: 'Đá đỏ nứt lửa, hơi nóng bốc lên từ lòng đất.', rect: { x: 1260, y: 0, w: 660, h: 560 } },
+    { id: 'bi_canh_kim', name: 'Vùng Kim — Kim Thạch Nguyên', desc: 'Đá vàng kim thạch lấp lánh dưới nắng bí cảnh.', rect: { x: 0, y: 560, w: 640, h: 720 } },
+    { id: 'bi_canh_tho', name: 'Vùng Thổ — Hoàng Thổ Đài', desc: 'Ruộng bậc thang đất vàng, linh khí Thổ trầm ổn.', rect: { x: 1280, y: 560, w: 640, h: 720 } },
+    { id: 'bi_canh_thai_cuc', name: 'Đài Thái Cực', desc: 'Đài đá âm dương giữa hồ linh tuyền, nơi Ngũ Hành Thần Quân trấn giữ Thần Ấn.', rect: { x: 640, y: 360, w: 640, h: 640 } }
+  ];
+
+  var STAND_OBJECTS_BI_CANH = [
+    { id: 'bc_tree', asset: 'assets/art/standee-giant-tree.png', originalW: 666, originalH: 815, w: 340, h: 416, x: 130, y: 24, baseY: 440, ellipse: { cx: 300.0, cy: 385.0, rx: 120.0, ry: 36.0 } },
+    { id: 'bc_bamboo', asset: 'assets/art/standee-bamboo-cluster.png', originalW: 258, originalH: 480, w: 150, h: 279, x: 505, y: 121, baseY: 400, ellipse: { cx: 580.0, cy: 380.0, rx: 30.0, ry: 9.0 } },
+    { id: 'bc_icepine', asset: 'assets/art/standee-ice-pine.png', originalW: 392, originalH: 585, w: 140, h: 209, x: 820, y: 41, baseY: 250, ellipse: { cx: 890.0, cy: 232.0, rx: 32.0, ry: 10.0 } },
+    { id: 'bc_obsidian', asset: 'assets/art/standee-obsidian-spire.png', originalW: 245, originalH: 647, w: 120, h: 317, x: 1620, y: 83, baseY: 400, ellipse: { cx: 1680.0, cy: 372.0, rx: 52.0, ry: 16.0 } },
+    { id: 'bc_lavarock', asset: 'assets/art/standee-lava-rock.png', originalW: 426, originalH: 313, w: 170, h: 125, x: 1355, y: 375, baseY: 500, ellipse: { cx: 1440.0, cy: 482.0, rx: 60.0, ry: 18.0 } },
+    { id: 'bc_sword', asset: 'assets/art/standee-sword-monolith.png', originalW: 304, originalH: 668, w: 150, h: 330, x: 225, y: 620, baseY: 950, ellipse: { cx: 300.0, cy: 913.0, rx: 72.0, ry: 22.0 } },
+    { id: 'bc_pillar', asset: 'assets/art/standee-ruin-pillar.png', originalW: 220, originalH: 585, w: 130, h: 346, x: 1595, y: 654, baseY: 1000, ellipse: { cx: 1660.0, cy: 966.0, rx: 62.0, ry: 19.0 } },
+    { id: 'bc_bush1', asset: 'assets/art/standee-bush.png', originalW: 309, originalH: 313, w: 130, h: 132, x: 435, y: 968, baseY: 1100, ellipse: { cx: 500.0, cy: 1078.0, rx: 50.0, ry: 15.0 } },
+    { id: 'bc_bush2', asset: 'assets/art/standee-bush.png', originalW: 309, originalH: 313, w: 120, h: 121, x: 1360, y: 979, baseY: 1100, ellipse: { cx: 1420.0, cy: 1080.0, rx: 46.0, ry: 14.0 } },
+    { id: 'bc_rock', asset: 'assets/art/standee-rock-cluster.png', originalW: 417, originalH: 313, w: 150, h: 113, x: 1035, y: 87, baseY: 200, ellipse: { cx: 1110.0, cy: 178.0, rx: 60.0, ry: 18.0 } },
+    { id: 'bc_portal', asset: 'assets/art/standee-portal.png', originalW: 133, originalH: 257, w: 110, h: 213, x: 905, y: 1027, baseY: 1240, ellipse: { cx: 960.0, cy: 1222.0, rx: 40.0, ry: 12.0 } }
+  ];
+
+  var SCENERY_OBSTACLES_BI_CANH = [
+    { rect: { x: 0, y: 0, w: 1920, h: 40 } },
+    { rect: { x: 0, y: 1255, w: 870, h: 25 } },
+    { rect: { x: 1050, y: 1255, w: 870, h: 25 } },
+    { rect: { x: 0, y: 0, w: 25, h: 1280 } },
+    { rect: { x: 1895, y: 0, w: 25, h: 1280 } }
+  ];
+
+  var HARVEST_NODES_BI_CANH = [
+    { id: 'harvest_bc_moc', itemId: 'linh-chi-rung', name: 'Linh Chi Rừng', x: 420, y: 300, radius: 48, respawnSec: 150, count: 1 },
+    { id: 'harvest_bc_thuy', itemId: 'bang-tinh', name: 'Băng Tinh', x: 960, y: 180, radius: 48, respawnSec: 150, count: 1 },
+    { id: 'harvest_bc_hoa', itemId: 'hoa-tinh-tho', name: 'Hỏa Tinh Thảo', x: 1520, y: 300, radius: 48, respawnSec: 150, count: 1 },
+    { id: 'harvest_bc_kim', itemId: 'hon-kiem-nho', name: 'Hồn Kiếm Nhỏ', x: 330, y: 820, radius: 48, respawnSec: 180, count: 1 },
+    { id: 'harvest_bc_tho', itemId: 'cat-tinh', name: 'Cát Tinh', x: 1560, y: 820, radius: 48, respawnSec: 150, count: 1 },
+    { id: 'harvest_bc_lt', itemId: 'linh-thach', name: 'Mỏ Linh Thạch', x: 960, y: 1080, radius: 48, respawnSec: 300, countMin: 5, countMax: 8 }
+  ];
+
+  var BI_CANH_KEY_ANCHORS = [
+    { x: 420, y: 420 }, { x: 960, y: 260 }, { x: 1500, y: 420 },
+    { x: 420, y: 900 }, { x: 1500, y: 900 }, { x: 700, y: 640 },
+    { x: 1220, y: 640 }, { x: 960, y: 500 }
+  ];
+
+  var BI_CANH_PACKS = [
+    { id: 'pack_nguhanh_moc', speciesId: 'ngu_hanh_linh', anchor: { x: 420, y: 420 }, count: 4, spread: 60 },
+    { id: 'pack_nguhanh_thuy', speciesId: 'ngu_hanh_linh', anchor: { x: 960, y: 260 }, count: 4, spread: 60 },
+    { id: 'pack_nguhanh_hoa', speciesId: 'ngu_hanh_linh', anchor: { x: 1500, y: 420 }, count: 4, spread: 60 },
+    { id: 'pack_nguhanh_kim', speciesId: 'ngu_hanh_linh', anchor: { x: 420, y: 900 }, count: 5, spread: 60 },
+    { id: 'pack_nguhanh_tho', speciesId: 'ngu_hanh_linh', anchor: { x: 1500, y: 900 }, count: 5, spread: 60 },
+    { id: 'pack_elite_thaicuc_1', speciesId: 'thai_cuc_thu', anchor: { x: 700, y: 640 }, count: 1, spread: 0, isElite: true },
+    { id: 'pack_elite_thaicuc_2', speciesId: 'thai_cuc_thu', anchor: { x: 1220, y: 640 }, count: 1, spread: 0, isElite: true },
+    { id: 'pack_boss_than_quan', speciesId: 'boss_ngu_hanh_than_quan', anchor: { x: 960, y: 500 }, count: 1, spread: 0, isBoss: true }
+  ];
+
+  var isWalkableBiCanh = makeZoneIsWalkable(EXITS_BI_CANH, STAND_OBJECTS_BI_CANH, SCENERY_OBSTACLES_BI_CANH);
+
+  var collisionGridBiCanh = buildGrid(1920, 1280, isWalkableBiCanh);
+  forceWalkable(collisionGridBiCanh, SPAWN_BI_CANH.x, SPAWN_BI_CANH.y);
+  forceWalkable(collisionGridBiCanh, EXITS_BI_CANH[0].target.x, EXITS_BI_CANH[0].target.y);
+  for (var a = 0; a < BI_CANH_KEY_ANCHORS.length; a++) {
+    forceWalkable(collisionGridBiCanh, BI_CANH_KEY_ANCHORS[a].x, BI_CANH_KEY_ANCHORS[a].y);
+  }
+
+  var MAP_BI_CANH_NGU_HANH = {
+    id: 'bi-canh-ngu-hanh',
+    name: 'Bí Cảnh Ngũ Hành',
+    width: 1920,
+    height: 1280,
+    gridSize: GRID_SIZE,
+    cols: Math.ceil(1920 / GRID_SIZE),
+    rows: Math.ceil(1280 / GRID_SIZE),
+    bgImage: 'assets/art/map-bi-canh-bg.png',
+    spawn: SPAWN_BI_CANH,
+    standees: STAND_OBJECTS_BI_CANH,
+    obstacles: SCENERY_OBSTACLES_BI_CANH,
+    exits: EXITS_BI_CANH,
+    collisionGrid: collisionGridBiCanh,
+    isWalkable: isWalkableBiCanh,
+    keyAnchors: BI_CANH_KEY_ANCHORS,
+    npcs: [],
+    interactables: [],
+    harvestNodes: HARVEST_NODES_BI_CANH,
+    monsterPacks: BI_CANH_PACKS,
+    packs: BI_CANH_PACKS,
+    zones: ZONES_BI_CANH,
+    minRealmRank: 14,
+    minRealmLabel: 'Kim Đan Sơ Kỳ'
+  };
+
   // Bản đồ Bí Cảnh Vô Hạn — Đợt BI-CANH-VO-HAN (Bui lệnh 19:36 2026-11-24).
   // Map sinh ngẫu nhiên mỗi tầng: GameVoHan đột biến object này mỗi tầng
   // (layout phòng + hành lang, collisionGrid, interactables cổng/rương, vật
@@ -4545,6 +4658,7 @@
 
   var ALL_MAPS = {
     'bi-canh-vo-han': MAP_BI_CANH_VO_HAN,
+    'bi-canh-ngu-hanh': MAP_BI_CANH_NGU_HANH,
     'mieu_hoang': MAP_MIEU_HOANG,
     'rung-doc': MAP_RUNG_DOC,
     'tong-mon': MAP_TONG_MON,
@@ -4706,6 +4820,7 @@
       if (id === 'mo_lua' || id === 'mo-lua') return MAP_MO_LUA;
       if (id === 'hoang_mac' || id === 'hoang-mac') return MAP_HOANG_MAC;
       if (id === 'kiem_trung' || id === 'kiem-trung') return MAP_KIEM_TRUNG;
+      if (id === 'bi_canh_ngu_hanh' || id === 'bi-canh-ngu-hanh') return MAP_BI_CANH_NGU_HANH;
       if (id === 'vinh_ngu_dinh' || id === 'vinh-ngu-dinh') return MAP_VINH_NGU_DINH;
       return MAP_MIEU_HOANG;
     }

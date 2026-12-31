@@ -179,6 +179,7 @@
     'mo-lua': 'fire', 'mo_lua': 'fire',
     'hoang-mac': 'desert', 'hoang_mac': 'desert',
     'kiem-trung': 'sword', 'kiem_trung': 'sword',
+    'bi-canh-ngu-hanh': 'teleport', 'bi_canh_ngu_hanh': 'teleport',
     'dinh-tien-mon': 'sect', 'dinh_tien_mon': 'sect',
     'vinh-ngu-dinh': 'valley', 'vinh_ngu_dinh': 'valley'
   };

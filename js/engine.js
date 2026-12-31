@@ -2608,9 +2608,9 @@
       'assets/art/herb-linh-chi-rung-real-v2.png',
       'assets/chars/hanhan-idle.png',
       'assets/chars/hanhan-walk.png',
-      'assets/chars/hanhan-gen-idle-v1.png',
-      'assets/chars/hanhan-gen-walk-v1.png',
-      'assets/chars/hanhan-gen-hat-v1.png',
+      'assets/chars/hanhan-gen-idle-v2.png',
+      'assets/chars/hanhan-gen-walk-v2.png',
+      'assets/chars/hanhan-gen-hat-v2.png',
       // Đợt FIX C (WALK-MERGE): kiếm cầm tay vẽ từ hình riêng — lưỡi to bản,
       // đốc vàng chạm trổ, tua đỏ, điểm nắm đo thật (206,1672) trên 414×2160.
       'assets/chars/sword_hand_v1.png',
@@ -2783,9 +2783,9 @@
         if (url === 'assets/chars/hanhan-idle.png') assets['hanhan_idle'] = img;
         if (url === 'assets/chars/hanhan-walk.png') assets['hanhan_walk'] = img;
         if (url === 'assets/chars/hanhan-face.png') assets['hanhan_face'] = img;
-        if (url === 'assets/chars/hanhan-gen-idle-v1.png') assets['hanhan_gen_idle'] = img;
-        if (url === 'assets/chars/hanhan-gen-walk-v1.png') assets['hanhan_gen_walk'] = img;
-        if (url === 'assets/chars/hanhan-gen-hat-v1.png') assets['hanhan_gen_hat'] = img;
+        if (url === 'assets/chars/hanhan-gen-idle-v2.png') assets['hanhan_gen_idle'] = img;
+        if (url === 'assets/chars/hanhan-gen-walk-v2.png') assets['hanhan_gen_walk'] = img;
+        if (url === 'assets/chars/hanhan-gen-hat-v2.png') assets['hanhan_gen_hat'] = img;
         if (url === 'assets/chars/sword_hand_v1.png') assets['sword_hand'] = img;
         if (url === 'assets/chars/thaotinh-sheet.png') assets['thaotinh_sheet'] = img;
         if (url === 'assets/chars/nhenxanh-sheet.png') assets['nhenxanh_sheet'] = img;
@@ -5038,7 +5038,7 @@
   // Các map săn chỉ tới được bằng Đài Truyền Tống — không map nào có cổng đi
   // bộ vào chúng (chúng chỉ có cổng quay về Đài). Dùng chung cho
   // planTravelRoute và findGuidanceHop.
-  var TELEPORT_ONLY_MAPS = ['ho-bang', 'mo-lua', 'hoang-mac', 'kiem-trung'];
+  var TELEPORT_ONLY_MAPS = ['ho-bang', 'mo-lua', 'hoang-mac', 'kiem-trung', 'bi-canh-ngu-hanh'];
 
   // HOBANGFIX (2026-11-11): hop dẫn đường NHIỆM VỤ (mũi tên + Tự Tìm Đường)
   // biết chặng truyền tống. findNextHopExit chỉ đi theo đồ thị cổng nên với

@@ -540,6 +540,15 @@
       });
     }
 
+    var tpBiCanh = document.getElementById('teleport-btn-bicanh');
+    if (tpBiCanh) {
+      tpBiCanh.addEventListener('click', function () {
+        if (typeof window !== 'undefined' && window.GameEngine && window.GameEngine.teleportTo) {
+          window.GameEngine.teleportTo('bi-canh-ngu-hanh', 960, 1150);
+        }
+      });
+    }
+
     // 11. Đợt 6: zoom camera, thẻ chi tiết túi, đổi đan, hướng dẫn, xóa nhân vật, khóa zoom cử chỉ, cần gậy
     wireZoomControls();
     wireBagDetailControls();
@@ -4373,7 +4382,8 @@
       'ho-bang': 'Hồ Băng Hàn Kính',
       'mo-lua': 'Mỏ Lửa Xích Diệm',
       'hoang-mac': 'Hoang Mạc Hoàng Sa',
-      'kiem-trung': 'Kiếm Trủng Huyền Thiết'
+      'kiem-trung': 'Kiếm Trủng Huyền Thiết',
+      'bi-canh-ngu-hanh': 'Bí Cảnh Ngũ Hành'
     };
 
     var targetInfo = (typeof window !== 'undefined' && window.GameEngine && window.GameEngine.getQuestTargetInfo) ? window.GameEngine.getQuestTargetInfo() : null;
@@ -5568,7 +5578,7 @@
   }
 
   // Đợt 6 (mục 11) & DANMAP: lưới bản đồ trong bản đồ tổng quan — chạm để di chuyển qua mạng cổng/Đài Truyền Tống
-  var OVERVIEW_MAP_IDS = ['mieu_hoang', 'rung-doc', 'tong-mon', 'dai-dien', 'phong-luyen-dan', 'dai-truyen-tong', 'son-coc', 'vinh-ngu-dinh', 'ho-bang', 'mo-lua', 'hoang-mac', 'kiem-trung'];
+  var OVERVIEW_MAP_IDS = ['mieu_hoang', 'rung-doc', 'tong-mon', 'dai-dien', 'phong-luyen-dan', 'dai-truyen-tong', 'son-coc', 'vinh-ngu-dinh', 'ho-bang', 'mo-lua', 'hoang-mac', 'kiem-trung', 'bi-canh-ngu-hanh'];
 
   function renderOverviewGrid() {
     var grid = document.getElementById('overview-map-grid');
@@ -5616,7 +5626,8 @@
     { id: 'teleport-btn-hobang', mapId: 'ho-bang' },
     { id: 'teleport-btn-molua', mapId: 'mo-lua' },
     { id: 'teleport-btn-hoangmac', mapId: 'hoang-mac' },
-    { id: 'teleport-btn-kiemtrung', mapId: 'kiem-trung' }
+    { id: 'teleport-btn-kiemtrung', mapId: 'kiem-trung' },
+    { id: 'teleport-btn-bicanh', mapId: 'bi-canh-ngu-hanh' }
   ];
 
   function refreshTeleportLocks() {
